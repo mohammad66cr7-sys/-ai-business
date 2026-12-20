@@ -66,6 +66,51 @@ footer{background:#050505;border-top:1px solid #ffffff15;padding:35px 0;text-ali
 footer .logo{margin-bottom:10px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr)}.about-grid{grid-template-columns:1fr}nav{gap:10px;font-size:11px}.hero{min-height:500px}}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.nav{height:auto;min-height:70px;flex-wrap:wrap;padding:12px 0}nav{width:100%;justify-content:center;padding-bottom:8px}.hero-content{padding:65px 0}section{padding:65px 0}}
+
+/* Premium upgrade */
+:root{--gold:#e2bd68;--gold2:#f5dfa4}
+::selection{background:var(--gold);color:#111}
+body{overflow-x:hidden}
+header{box-shadow:0 8px 30px #0006}
+.logo{transition:.25s}
+.logo:hover{letter-spacing:2px}
+nav a{position:relative;padding:7px 0}
+nav a:after{content:"";position:absolute;right:0;bottom:0;width:0;height:2px;background:var(--gold);transition:.25s}
+nav a:hover:after{width:100%}
+.hero{position:relative;isolation:isolate;min-height:640px;background-position:center 45%;background-attachment:scroll}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 75% 45%,transparent 0%,#08080870 65%),linear-gradient(0deg,#090909 0%,transparent 32%)}
+.hero-content{animation:rise .8s ease both}
+.tag{display:inline-block;border:1px solid #d8b45b66;background:#d8b45b12;padding:5px 13px;border-radius:30px}
+.btn{box-shadow:0 8px 24px #d8b45b26;transition:transform .25s,box-shadow .25s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 30px #d8b45b45}
+.card,.step,.pricing{box-shadow:0 12px 35px #0002}
+.card{transition:transform .3s,border-color .3s,box-shadow .3s}
+.card:hover{box-shadow:0 18px 42px #0008}
+.portfolio-card{cursor:zoom-in}
+.portfolio-card img{transition:transform .5s}
+.portfolio-card:hover img{transform:scale(1.045)}
+.portfolio-card{overflow:hidden}
+.benefit{padding:25px;background:linear-gradient(145deg,#191919,#101010);border:1px solid #d8b45b30;border-radius:13px}
+.benefit .icon{color:var(--gold);font-size:30px}
+.faq-list{max-width:850px;margin:auto;display:grid;gap:12px}
+.faq-item{background:#141414;border:1px solid #ffffff17;border-radius:10px;padding:0 20px}
+.faq-item summary{cursor:pointer;list-style:none;padding:17px 30px 17px 0;color:#f0d48b;font-weight:700;position:relative}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary:before{content:"＋";position:absolute;right:0;color:var(--gold)}
+.faq-item[open] summary:before{content:"−"}
+.faq-item p{color:#bbb;font-size:14px;padding:0 0 18px}
+#imageModal{position:fixed;inset:0;z-index:99;background:#000e;display:none;align-items:center;justify-content:center;padding:22px}
+#imageModal.open{display:flex}
+#imageModal img{max-width:min(100%,1100px);max-height:85vh;object-fit:contain;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 20px 70px #000}
+#imageModal button{position:absolute;top:18px;left:20px;background:#d8b45b;color:#111;border-radius:50%;width:42px;height:42px;font-size:25px}
+.form-actions{display:flex;gap:12px;flex-wrap:wrap}
+.form-actions .btn{margin-top:18px}
+#message{white-space:pre-wrap;overflow-wrap:anywhere}
+footer a{color:var(--gold)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){.hero{min-height:560px;background-position:58% center}.hero p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -76,9 +121,11 @@ footer .logo{margin-bottom:10px}
 <nav>
 <a href="#home">خانه</a>
 <a href="#services">خدمات</a>
+<a href="#benefits">مزیت‌ها</a>
 <a href="#portfolio">نمونه‌کارها</a>
 <a href="#about">درباره ما</a>
 <a href="#pricing">تعرفه‌ها</a>
+<a href="#faq">سؤالات</a>
 <a href="#contact">تماس</a>
 </nav>
 </div>
@@ -104,6 +151,18 @@ footer .logo{margin-bottom:10px}
 <div class="card"><div class="card-body"><div class="icon">⌘</div><h3>طراحی وب‌سایت</h3><p>طراحی سایت معرفی، صفحات فرود و رابط کاربری وب‌سایت.</p></div></div>
 <div class="card"><div class="card-body"><div class="icon">◈</div><h3>بازاریابی دیجیتال</h3><p>تحلیل رقبا، تحقیق بازار، استراتژی محتوا و برنامه‌ریزی کمپین.</p></div></div>
 <div class="card"><div class="card-body"><div class="icon">⚙</div><h3>هوش مصنوعی و اتوماسیون</h3><p>طراحی گردش‌کارهای هوشمند، سامان‌دهی فعالیت‌ها و گزارش‌گیری.</p></div></div>
+</div>
+</div>
+</section>
+
+
+<section id="benefits">
+<div class="container">
+<div class="section-title"><h2>چرا AI BUSINESS؟</h2><div class="line"></div><p>ترکیبی از خلاقیت، دقت و ابزارهای هوشمند برای اجرای بهتر ایده‌ها</p></div>
+<div class="grid">
+<div class="benefit"><div class="icon">✦</div><h3>راهکار یکپارچه</h3><p>از طراحی و محتوا تا وب‌سایت و بازاریابی؛ خدمات موردنیاز برند در یک مسیر منسجم.</p></div>
+<div class="benefit"><div class="icon">◈</div><h3>ترکیب خلاقیت و فناوری</h3><p>استفاده هدفمند از ابزارهای هوش مصنوعی در کنار ایده‌پردازی و بازبینی انسانی.</p></div>
+<div class="benefit"><div class="icon">◎</div><h3>متناسب با هر کسب‌وکار</h3><p>پیشنهاد خدمات بر اساس هدف، نیاز و بودجه هر پروژه؛ نه یک نسخه ثابت برای همه.</p></div>
 </div>
 </div>
 </section>
@@ -177,6 +236,20 @@ footer .logo{margin-bottom:10px}
 </div>
 </section>
 
+
+<section id="faq">
+<div class="container">
+<div class="section-title"><h2>پرسش‌های متداول</h2><div class="line"></div><p>پاسخ چند سؤال پیش از شروع همکاری</p></div>
+<div class="faq-list">
+<details class="faq-item"><summary>چطور سفارش خود را ثبت کنم؟</summary><p>فرم ثبت درخواست را تکمیل کنید و گزینه اشتراک‌گذاری یا کپی متن را بزنید؛ سپس آن را از طریق راه ارتباطی دلخواه خود ارسال کنید.</p></details>
+<details class="faq-item"><summary>هزینه نهایی پروژه چگونه مشخص می‌شود؟</summary><p>تعرفه‌های درج‌شده آزمایشی هستند. هزینه نهایی پس از بررسی نوع خدمت، حجم کار، زمان‌بندی و جزئیات پروژه اعلام می‌شود.</p></details>
+<details class="faq-item"><summary>آیا قبل از شروع، جزئیات پروژه هماهنگ می‌شود؟</summary><p>بله؛ محدوده کار، خروجی‌ها، زمان تحویل و هزینه باید پیش از شروع به‌صورت روشن هماهنگ شوند.</p></details>
+<details class="faq-item"><summary>آیا امکان اصلاح خروجی وجود دارد؟</summary><p>تعداد مراحل اصلاح بر اساس توافق و بسته انتخابی مشخص می‌شود. تغییرات خارج از محدوده اولیه ممکن است نیازمند برآورد جداگانه باشد.</p></details>
+<details class="faq-item"><summary>آیا همه خدمات با هوش مصنوعی تولید می‌شوند؟</summary><p>ابزارهای هوش مصنوعی در صورت مناسب بودن برای پروژه استفاده می‌شوند؛ انتخاب ابزار به نوع سفارش و کیفیت موردنیاز بستگی دارد.</p></details>
+</div>
+</div>
+</section>
+
 <section class="about" id="contact">
 <div class="container">
 <div class="section-title"><h2>ثبت درخواست همکاری</h2><div class="line"></div><p>جزئیات پروژه خود را بنویسید تا درخواستتان آماده شود.</p></div>
@@ -197,7 +270,7 @@ footer .logo{margin-bottom:10px}
 </select>
 <label>توضیحات پروژه</label>
 <textarea id="details" placeholder="درباره نیاز و انتظارات خود توضیح دهید..."></textarea>
-<button class="btn" type="submit">آماده‌سازی متن درخواست</button>
+<div class="form-actions"><button class="btn" type="submit">اشتراک‌گذاری درخواست</button><button class="btn" type="button" id="copyRequest" style="background:#242424;color:var(--gold);border:1px solid var(--gold)">کپی متن درخواست</button></div>
 <p id="message" style="color:var(--gold);font-size:13px;margin-top:12px"></p>
 </form>
 </div>
@@ -211,26 +284,42 @@ footer .logo{margin-bottom:10px}
 <p style="margin-top:12px">© 2026 AI BUSINESS — تمامی حقوق محفوظ است.</p>
 </div>
 </footer>
+<div id="imageModal" aria-label="نمایش بزرگ تصویر" role="dialog" aria-modal="true"><button type="button" aria-label="بستن">×</button><img src="" alt="نمایش بزرگ نمونه‌کار"></div>
 
 <script>
-document.getElementById('orderForm').addEventListener('submit',function(e){
-e.preventDefault();
-const text=
-"درخواست همکاری با AI BUSINESS\n"+
-"نام: "+document.getElementById('name').value+"\n"+
-"راه ارتباطی: "+document.getElementById('contactInfo').value+"\n"+
-"خدمت: "+document.getElementById('service').value+"\n"+
+const form=document.getElementById('orderForm');
+const message=document.getElementById('message');
+function buildRequest(){
+return "درخواست همکاری با AI BUSINESS\\n"+
+"نام: "+document.getElementById('name').value+"\\n"+
+"راه ارتباطی: "+document.getElementById('contactInfo').value+"\\n"+
+"خدمت: "+document.getElementById('service').value+"\\n"+
 "توضیحات: "+document.getElementById('details').value;
-if(navigator.clipboard && navigator.clipboard.writeText){
-navigator.clipboard.writeText(text).then(function(){
-document.getElementById('message').textContent="متن درخواست کپی شد. می‌توانید آن را برای ما ارسال کنید.";
-}).catch(function(){
-document.getElementById('message').textContent=text;
-});
-}else{
-document.getElementById('message').textContent=text;
 }
+async function copyRequest(){
+if(!form.reportValidity()) return;
+const text=buildRequest();
+try{await navigator.clipboard.writeText(text);message.textContent="متن درخواست کپی شد. حالا می‌توانی آن را در پیام‌رسان یا ایمیل دلخواهت ارسال کنی.";}
+catch(e){message.textContent=text;}
+}
+document.getElementById('copyRequest').addEventListener('click',copyRequest);
+form.addEventListener('submit',async function(e){
+e.preventDefault();
+if(!form.reportValidity()) return;
+const text=buildRequest();
+if(navigator.share){
+try{await navigator.share({title:'درخواست همکاری با AI BUSINESS',text});message.textContent="پنجره اشتراک‌گذاری باز شد؛ برنامه دلخواهت را انتخاب کن.";}
+catch(err){if(err.name!=='AbortError') message.textContent="برای ارسال، از دکمه کپی متن درخواست استفاده کن.";}
+}else{await copyRequest();}
 });
+const modal=document.getElementById('imageModal'),modalImg=modal.querySelector('img');
+document.querySelectorAll('.portfolio-card img').forEach(img=>{
+img.addEventListener('click',()=>{modalImg.src=img.src;modalImg.alt=img.alt;modal.classList.add('open');document.body.style.overflow='hidden';});
+});
+function closeModal(){modal.classList.remove('open');modalImg.src='';document.body.style.overflow='';}
+modal.querySelector('button').addEventListener('click',closeModal);
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 </script>
 </body>
 </html>
