@@ -298,10 +298,10 @@ footer a{color:var(--gold)}
 const form=document.getElementById('orderForm');
 const message=document.getElementById('message');
 function buildRequest(){
-return "درخواست همکاری با AI BUSINESS\\n"+
-"نام: "+document.getElementById('name').value+"\\n"+
-"راه ارتباطی: "+document.getElementById('contactInfo').value+"\\n"+
-"خدمت: "+document.getElementById('service').value+"\\n"+
+return "درخواست همکاری با AI BUSINESS\n"+
+"نام: "+document.getElementById('name').value+"\n"+
+"راه ارتباطی: "+document.getElementById('contactInfo').value+"\n"+
+"خدمت: "+document.getElementById('service').value+"\n"+
 "توضیحات: "+document.getElementById('details').value;
 }
 async function copyRequest(){
@@ -315,6 +315,12 @@ form.addEventListener('submit',async function(e){
 e.preventDefault();
 if(!form.reportValidity()) return;
 const text=buildRequest();
+try{
+const key='aibusiness_orders_v1';
+const saved=JSON.parse(localStorage.getItem(key)||'[]');
+saved.push({name:document.getElementById('name').value,contact:document.getElementById('contactInfo').value,service:document.getElementById('service').value,details:document.getElementById('details').value,createdAt:new Date().toISOString()});
+localStorage.setItem(key,JSON.stringify(saved));
+}catch(storageError){message.textContent="ذخیره محلی در این مرورگر ممکن نشد؛ از گزینه کپی استفاده کن.";}
 if(navigator.share){
 try{await navigator.share({title:'درخواست همکاری با AI BUSINESS',text});message.textContent="پنجره اشتراک‌گذاری باز شد؛ برنامه دلخواهت را انتخاب کن.";}
 catch(err){if(err.name!=='AbortError') message.textContent="برای ارسال، از دکمه کپی متن درخواست استفاده کن.";}
