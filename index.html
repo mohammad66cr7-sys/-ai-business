@@ -4,162 +4,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="AI Business؛ خدمات حرفه‌ای طراحی، برندینگ، تولید محتوا و راهکارهای دیجیتال.">
-<title>AI Business | آينده کسب‌وکار شما</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<title>AI BUSINESS | آژانس دیجیتال</title>
+<meta name="description" content="AI BUSINESS؛ خدمات طراحی، تبلیغات، تولید محتوا و راهکارهای دیجیتال با هوش مصنوعی.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#d8b46a;--bg:#090909;--panel:#141414;--muted:#aaa}
-*{box-sizing:border-box}
+:root{--gold:#d8b45b;--black:#090909;--panel:#141414;--muted:#aaa}
+*{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:#fff;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.9}
-a{color:inherit;text-decoration:none}
-.container{width:min(1120px,90%);margin:auto}
-header{position:sticky;top:0;z-index:10;background:#090909ed;border-bottom:1px solid #ffffff12;backdrop-filter:blur(12px)}
-nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+body{background:var(--black);color:#fff;font-family:Vazirmatn,sans-serif;line-height:1.9}
+a{text-decoration:none;color:inherit}
+.container{width:min(1150px,91%);margin:auto}
+header{position:sticky;top:0;z-index:10;background:#090909ed;border-bottom:1px solid #ffffff15;backdrop-filter:blur(12px)}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .logo{font-size:23px;font-weight:900;letter-spacing:1px;color:var(--gold)}
-.links{display:flex;gap:23px;font-size:13px;color:#ddd}
-.links a:hover{color:var(--gold)}
-.btn{display:inline-block;background:var(--gold);color:#111;padding:11px 22px;border-radius:7px;font-weight:800;border:0;cursor:pointer;font-family:inherit}
-.btn:hover{background:#f0d18e}
-.hero{min-height:590px;display:flex;align-items:center;background:linear-gradient(90deg,#090909 5%,#090909dc 55%,#09090980),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=85') center/cover}
-.hero-content{max-width:700px;padding:90px 0}
-.eyebrow{color:var(--gold);font-weight:700;letter-spacing:2px}
-h1{font-size:clamp(38px,7vw,68px);line-height:1.35;margin:15px 0}
+nav{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:#ddd}
+nav a:hover{color:var(--gold)}
+.hero{min-height:570px;display:flex;align-items:center;background:linear-gradient(90deg,#090909eb,#090909a8),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=2000&q=85') center/cover}
+.hero-content{max-width:720px;padding:90px 0}
+.tag{color:var(--gold);font-size:13px;letter-spacing:2px;font-weight:700}
+h1{font-size:clamp(35px,6vw,65px);line-height:1.4;margin:18px 0}
 h1 span,.gold{color:var(--gold)}
-.hero p{font-size:17px;color:#ddd;max-width:600px}
-.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:30px}
-.btn-outline{border:1px solid var(--gold);color:var(--gold);padding:10px 22px;border-radius:7px}
+.hero p{color:#ddd;font-size:17px;max-width:620px}
+.btn{display:inline-block;background:var(--gold);color:#111;padding:12px 25px;border-radius:7px;font-weight:800;margin:25px 0 0}
+.btn:hover{background:#f0d48b}
 section{padding:85px 0}
-.section-head{text-align:center;margin-bottom:42px}
-.section-head h2{font-size:32px;margin:0 0 8px}
-.section-head p{color:var(--muted);margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:linear-gradient(145deg,#191919,#101010);border:1px solid #ffffff13;border-radius:14px;padding:25px;transition:.25s}
-.card:hover{transform:translateY(-5px);border-color:#d8b46a88}
-.icon{font-size:30px;color:var(--gold)}
-.card h3{margin:8px 0;color:#fff}
-.card p{font-size:14px;color:#aaa;margin-bottom:0}
-.work{min-height:190px;border-radius:12px;padding:25px;display:flex;flex-direction:column;justify-content:end;background:linear-gradient(0deg,#000e,#0002),linear-gradient(135deg,#594323,#171717)}
-.work:nth-child(2){background:linear-gradient(0deg,#000e,#0002),linear-gradient(135deg,#263d48,#151515)}
-.work:nth-child(3){background:linear-gradient(0deg,#000e,#0002),linear-gradient(135deg,#493044,#151515)}
-.work small{color:var(--gold)}
-.process{counter-reset:step}
-.process .card{position:relative}
-.price{font-size:27px;color:var(--gold);font-weight:900;margin:15px 0}
-.price-card ul{padding-right:20px;color:#ccc;font-size:14px}
-.featured{border-color:var(--gold);position:relative}
-.note{font-size:12px;color:#999}
-.contact{background:linear-gradient(135deg,#17130c,#101010);border-top:1px solid #d8b46a44}
-form{display:grid;gap:13px;max-width:650px;margin:auto}
-input,select,textarea{width:100%;padding:14px;background:#090909;color:white;border:1px solid #444;border-radius:7px;font:inherit}
+.section-title{text-align:center;margin-bottom:42px}
+.section-title h2{font-size:32px;margin-bottom:8px}
+.section-title p{color:var(--muted);font-size:14px}
+.line{width:65px;height:3px;background:var(--gold);margin:14px auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--panel);border:1px solid #ffffff12;border-radius:13px;overflow:hidden;transition:.3s}
+.card:hover{transform:translateY(-6px);border-color:#d8b45b80}
+.card-body{padding:22px}
+.card h3{color:var(--gold);font-size:18px;margin-bottom:8px}
+.card p{color:#bbb;font-size:13px}
+.icon{font-size:28px;margin-bottom:10px}
+.portfolio-card img{width:100%;height:220px;object-fit:cover;display:block}
+.portfolio-card .card-body{padding:17px}
+.portfolio-card h3{margin:0 0 5px}
+.note{font-size:11px!important;color:#999!important}
+.about{background:#101010}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.about-grid img{width:100%;height:350px;object-fit:cover;border-radius:14px}
+.about-grid p{color:#bbb;margin-top:12px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.step{padding:24px 15px;text-align:center;background:var(--panel);border-radius:12px;border:1px solid #ffffff12}
+.number{font-size:30px;color:var(--gold);font-weight:900}
+.pricing{border:1px solid #ffffff20;border-radius:13px;padding:25px;background:var(--panel)}
+.pricing.featured{border-color:var(--gold)}
+.pricing h3{color:var(--gold)}
+.price{font-size:25px;font-weight:900;margin:15px 0}
+.pricing ul{list-style:none;color:#ccc;font-size:13px}
+.pricing li{padding:5px 0}
+.pricing li:before{content:"✓ ";color:var(--gold)}
+form{max-width:700px;margin:auto;background:var(--panel);padding:25px;border-radius:14px}
+input,textarea,select{width:100%;padding:13px;margin:8px 0 15px;background:#090909;border:1px solid #333;border-radius:7px;color:white;font:inherit}
 textarea{min-height:120px;resize:vertical}
-footer{padding:30px 0;text-align:center;color:#888;border-top:1px solid #ffffff15;font-size:13px}
-@media(max-width:750px){.links{display:none}.grid{grid-template-columns:1fr 1fr}.hero{min-height:520px}.hero-content{padding:65px 0}}
-@media(max-width:480px){.grid{grid-template-columns:1fr}section{padding:60px 0}nav{height:65px}}
+label{font-size:13px;color:#ddd}
+button{border:0;cursor:pointer;font:inherit}
+footer{background:#050505;border-top:1px solid #ffffff15;padding:35px 0;text-align:center;color:#aaa;font-size:13px}
+footer .logo{margin-bottom:10px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr)}.about-grid{grid-template-columns:1fr}nav{gap:10px;font-size:11px}.hero{min-height:500px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.nav{height:auto;min-height:70px;flex-wrap:wrap;padding:12px 0}nav{width:100%;justify-content:center;padding-bottom:8px}.hero-content{padding:65px 0}section{padding:65px 0}}
 </style>
 </head>
 <body>
+
 <header>
-<div class="container">
+<div class="container nav">
+<a class="logo" href="#home">AI BUSINESS</a>
 <nav>
-<a class="logo" href="#">AI BUSINESS</a>
-<div class="links">
-<a href="#services">خدمات</a><a href="#portfolio">نمونه‌کارها</a><a href="#process">مراحل همکاری</a><a href="#prices">تعرفه‌ها</a><a href="#contact">تماس</a>
-</div>
-<a class="btn" href="#contact">ثبت درخواست</a>
+<a href="#home">خانه</a>
+<a href="#services">خدمات</a>
+<a href="#portfolio">نمونه‌کارها</a>
+<a href="#about">درباره ما</a>
+<a href="#pricing">تعرفه‌ها</a>
+<a href="#contact">تماس</a>
 </nav>
 </div>
 </header>
 
 <main>
-<section class="hero">
-<div class="container">
-<div class="hero-content">
-<div class="eyebrow">YOUR DIGITAL GROWTH PARTNER</div>
-<h1>آینده کسب‌وکار شما،<br>با قدرت <span>هوش مصنوعی</span></h1>
-<p>ایده‌های بزرگ، طراحی حرفه‌ای و راهکارهای هوشمند؛ برای ساخت تصویری قدرتمند از برند شما در دنیای دیجیتال.</p>
-<div class="actions">
-<a class="btn" href="#services">مشاهده خدمات</a>
-<a class="btn-outline" href="#contact">شروع همکاری</a>
-</div>
-</div>
+<section class="hero" id="home">
+<div class="container hero-content">
+<div class="tag">CREATIVE DIGITAL AGENCY</div>
+<h1>آینده کسب‌وکار شما،<br><span>با قدرت هوش مصنوعی</span></h1>
+<p>ایده‌های بزرگ، طراحی حرفه‌ای و راهکارهای هوشمند؛ همه خدمات دیجیتال موردنیاز کسب‌وکار شما در یک مجموعه.</p>
+<a class="btn" href="#contact">شروع همکاری</a>
 </div>
 </section>
 
 <section id="services">
 <div class="container">
-<div class="section-head"><div class="eyebrow">WHAT WE DO</div><h2>خدمات <span class="gold">ما</span></h2><p>راهکارهای دیجیتال برای رشد و درخشش برند شما</p></div>
+<div class="section-title"><h2>خدمات ما</h2><div class="line"></div><p>راهکارهای خلاقانه برای رشد برند شما</p></div>
 <div class="grid">
-<div class="card"><div class="icon">✦</div><h3>طراحی گرافیک و برندینگ</h3><p>طراحی پوستر، بنر، لوگو، هویت بصری و محتوای تبلیغاتی.</p></div>
-<div class="card"><div class="icon">▣</div><h3>مدیریت شبکه‌های اجتماعی</h3><p>تقویم محتوا، طراحی پست و استوری و برنامه‌ریزی انتشار.</p></div>
-<div class="card"><div class="icon">▶</div><h3>تولید محتوای ویدئویی</h3><p>ساخت تیزر، ویدئوهای کوتاه و تدوین محتوای تبلیغاتی.</p></div>
-<div class="card"><div class="icon">⌘</div><h3>طراحی وب‌سایت</h3><p>طراحی صفحات معرفی، لندینگ‌پیج و تجربه کاربری.</p></div>
-<div class="card"><div class="icon">◎</div><h3>بازاریابی دیجیتال</h3><p>تحلیل رقبا، استراتژی محتوا و برنامه‌ریزی کمپین.</p></div>
-<div class="card"><div class="icon">✧</div><h3>هوش مصنوعی و اتوماسیون</h3><p>استفاده هوشمند از ابزارهای AI برای ساده‌سازی کارها.</p></div>
+<div class="card"><div class="card-body"><div class="icon">✦</div><h3>طراحی گرافیک و برندینگ</h3><p>طراحی لوگو، هویت بصری، پوستر، بنر، کاتالوگ و محتوای تبلیغاتی.</p></div></div>
+<div class="card"><div class="card-body"><div class="icon">▣</div><h3>مدیریت شبکه‌های اجتماعی</h3><p>طراحی پست و استوری، تقویم محتوایی، کپشن و برنامه‌ریزی انتشار.</p></div></div>
+<div class="card"><div class="card-body"><div class="icon">▶</div><h3>تولید محتوای تصویری</h3><p>ساخت تیزر، ویدئوهای تبلیغاتی، تدوین و تصاویر خلاقانه با هوش مصنوعی.</p></div></div>
+<div class="card"><div class="card-body"><div class="icon">⌘</div><h3>طراحی وب‌سایت</h3><p>طراحی سایت معرفی، صفحات فرود و رابط کاربری وب‌سایت.</p></div></div>
+<div class="card"><div class="card-body"><div class="icon">◈</div><h3>بازاریابی دیجیتال</h3><p>تحلیل رقبا، تحقیق بازار، استراتژی محتوا و برنامه‌ریزی کمپین.</p></div></div>
+<div class="card"><div class="card-body"><div class="icon">⚙</div><h3>هوش مصنوعی و اتوماسیون</h3><p>طراحی گردش‌کارهای هوشمند، سامان‌دهی فعالیت‌ها و گزارش‌گیری.</p></div></div>
 </div>
 </div>
 </section>
 
-<section id="portfolio">
+<section id="portfolio" class="about">
 <div class="container">
-<div class="section-head"><div class="eyebrow">SELECTED CONCEPTS</div><h2>نمونه‌کارهای <span class="gold">ما</span></h2><p>چند ایده نمایشی برای معرفی سبک طراحی AI Business</p></div>
+<div class="section-title"><h2>گالری نمونه‌کارها</h2><div class="line"></div><p>نمونه‌هایی از سبک طراحی و ایده‌های خلاقانه ما</p></div>
 <div class="grid">
-<div class="work"><small>PROJECT 01 · CONCEPT</small><h3>هویت بصری برند لوکس</h3></div>
-<div class="work"><small>PROJECT 02 · CONCEPT</small><h3>کمپین تبلیغاتی دیجیتال</h3></div>
-<div class="work"><small>PROJECT 03 · CONCEPT</small><h3>طراحی شبکه اجتماعی</h3></div>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=900&q=85" alt="طراحی گرافیکی انتزاعی">
+<div class="card-body"><h3>طراحی گرافیک مدرن</h3><p>ایده مفهومی برای هویت بصری برند</p><p class="note">پروژه مفهومی — نمونه واقعی مشتری نیست</p></div>
 </div>
-<p class="note">این موارد پروژه‌های مفهومی هستند و نمونه سفارش واقعی مشتری محسوب نمی‌شوند.</p>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=85" alt="طراحی و برندینگ">
+<div class="card-body"><h3>هویت بصری و برندینگ</h3><p>نمونه‌ای از ترکیب رنگ و طراحی برند</p><p class="note">پروژه مفهومی — نمونه واقعی مشتری نیست</p></div>
+</div>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1559028012-481c04fa702d?auto=format&fit=crop&w=900&q=85" alt="طراحی وب">
+<div class="card-body"><h3>طراحی رابط وب</h3><p>ایده‌ای برای ظاهر یک وب‌سایت مدرن</p><p class="note">پروژه مفهومی — نمونه واقعی مشتری نیست</p></div>
+</div>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=85" alt="فضای کاری">
+<div class="card-body"><h3>فضای کاری حرفه‌ای</h3><p>الهام‌بخش طراحی محیط‌های دیجیتال</p><p class="note">تصویر الهام‌بخش</p></div>
+</div>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=85" alt="طراحی دیجیتال">
+<div class="card-body"><h3>خلاقیت دیجیتال</h3><p>ترکیب فناوری و ایده‌های نو</p><p class="note">تصویر الهام‌بخش</p></div>
+</div>
+<div class="card portfolio-card">
+<img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=85" alt="تحلیل دیجیتال">
+<div class="card-body"><h3>تحلیل و رشد دیجیتال</h3><p>نمایی از تحلیل و مدیریت فعالیت‌های آنلاین</p><p class="note">تصویر الهام‌بخش</p></div>
+</div>
+</div>
 </div>
 </section>
 
-<section id="process">
+<section id="about">
+<div class="container about-grid">
+<div>
+<div class="tag">ABOUT AI BUSINESS</div>
+<h2 style="font-size:30px;margin-top:12px">درباره <span class="gold">AI BUSINESS</span></h2>
+<p>ما یک برند نوآور در حوزه خدمات دیجیتال هستیم که با ترکیب خلاقیت، فناوری و هوش مصنوعی، راهکارهایی برای معرفی بهتر کسب‌وکارها ارائه می‌کنیم.</p>
+<p>هدف ما ارائه خدمات کاربردی، طراحی حرفه‌ای و کمک به رشد حضور آنلاین برندهاست.</p>
+<a href="#contact" class="btn">ارتباط با ما</a>
+</div>
+<img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=85" alt="محیط کاری مدرن">
+</div>
+</section>
+
+<section class="about" id="process">
 <div class="container">
-<div class="section-head"><div class="eyebrow">HOW WE WORK</div><h2>فرایند <span class="gold">همکاری</span></h2><p>شفاف، منظم و مرحله‌به‌مرحله</p></div>
-<div class="grid process">
-<div class="card"><div class="icon">01</div><h3>ثبت درخواست</h3><p>نیاز و هدف کسب‌وکار خود را برای ما توضیح می‌دهید.</p></div>
-<div class="card"><div class="icon">02</div><h3>بررسی و پیشنهاد</h3><p>شرح خدمات، زمان اجرا و هزینه پیشنهادی بررسی می‌شود.</p></div>
-<div class="card"><div class="icon">03</div><h3>اجرا و تحویل</h3><p>پس از توافق، پروژه اجرا و نتیجه برای بررسی ارائه می‌شود.</p></div>
+<div class="section-title"><h2>فرایند همکاری</h2><div class="line"></div><p>از ایده تا تحویل نهایی</p></div>
+<div class="steps">
+<div class="step"><div class="number">01</div><h3>ثبت درخواست</h3><p>شرح نیاز و هدف پروژه</p></div>
+<div class="step"><div class="number">02</div><h3>بررسی و برنامه‌ریزی</h3><p>تعیین زمان، هزینه و جزئیات</p></div>
+<div class="step"><div class="number">03</div><h3>اجرا و طراحی</h3><p>ساخت و آماده‌سازی پروژه</p></div>
+<div class="step"><div class="number">04</div><h3>تحویل نهایی</h3><p>بازبینی و تحویل خروجی</p></div>
 </div>
 </div>
 </section>
 
-<section id="prices">
+<section id="pricing">
 <div class="container">
-<div class="section-head"><div class="eyebrow">START YOUR PROJECT</div><h2>بسته‌های <span class="gold">خدمات</span></h2><p>قیمت نهایی پس از مشخص‌شدن جزئیات سفارش اعلام می‌شود.</p></div>
+<div class="section-title"><h2>تعرفه‌های آزمایشی</h2><div class="line"></div><p>قیمت نهایی پس از بررسی دقیق درخواست اعلام می‌شود.</p></div>
 <div class="grid">
-<div class="card price-card"><h3>Starter</h3><div class="price">اقتصادی</div><ul><li>۳ طرح گرافیکی</li><li>۳ کپشن پیشنهادی</li><li>۵ استوری</li><li>یک مرحله اصلاح</li></ul><a class="btn" href="#contact">درخواست مشاوره</a></div>
-<div class="card price-card featured"><h3>Professional</h3><div class="price">حرفه‌ای</div><ul><li>۸ طرح گرافیکی</li><li>۱۰ استوری</li><li>۸ کپشن</li><li>تقویم محتوایی</li><li>دو مرحله اصلاح</li></ul><a class="btn" href="#contact">درخواست مشاوره</a></div>
-<div class="card price-card"><h3>Custom</h3><div class="price">اختصاصی</div><ul><li>خدمات متناسب با نیاز شما</li><li>برنامه اختصاصی پروژه</li><li>زمان‌بندی توافقی</li><li>پیشنهاد قیمت پس از بررسی</li></ul><a class="btn" href="#contact">درخواست مشاوره</a></div>
+<div class="pricing"><h3>Starter</h3><div class="price">۶۹۰ هزار تومان</div><ul><li>۳ طرح گرافیکی</li><li>۳ کپشن پیشنهادی</li><li>۵ استوری</li><li>یک مرحله اصلاح</li></ul></div>
+<div class="pricing featured"><h3>Professional</h3><div class="price">۱.۴۹ میلیون تومان</div><ul><li>۸ طرح گرافیکی</li><li>۱۰ استوری</li><li>۸ کپشن</li><li>تقویم محتوایی</li><li>دو مرحله اصلاح</li></ul></div>
+<div class="pricing"><h3>Custom</h3><div class="price">توافقی</div><ul><li>طراحی اختصاصی پروژه</li><li>خدمات متناسب با نیاز</li><li>برنامه‌ریزی سفارشی</li><li>تعیین هزینه پس از بررسی</li></ul></div>
 </div>
-<p class="note">بسته‌ها و قیمت‌ها پیشنهادی و آزمایشی‌اند؛ سفارش فقط پس از توافق درباره توان اجرا، هزینه و زمان پذیرفته می‌شود.</p>
+<p style="text-align:center;color:#999;font-size:12px;margin-top:20px">تعرفه‌ها پیشنهادی و آزمایشی‌اند و ممکن است با توجه به جزئیات سفارش تغییر کنند.</p>
 </div>
 </section>
 
-<section class="contact" id="contact">
+<section class="about" id="contact">
 <div class="container">
-<div class="section-head"><div class="eyebrow">LET'S BUILD SOMETHING GREAT</div><h2>پروژه بعدی شما <span class="gold">از اینجا شروع می‌شود</span></h2><p>اطلاعات اولیه را وارد کنید تا درخواست آماده ارسال شود.</p></div>
-<form id="requestForm">
-<input id="name" placeholder="نام شما" required>
-<input id="business" placeholder="نام کسب‌وکار">
-<select id="service" required>
-<option value="">خدمت موردنظر را انتخاب کنید</option>
-<option>طراحی گرافیک و برندینگ</option><option>مدیریت شبکه‌های اجتماعی</option><option>تولید محتوای ویدئویی</option><option>طراحی وب‌سایت</option><option>بازاریابی دیجیتال</option><option>هوش مصنوعی و اتوماسیون</option>
+<div class="section-title"><h2>ثبت درخواست همکاری</h2><div class="line"></div><p>جزئیات پروژه خود را بنویسید تا درخواستتان آماده شود.</p></div>
+<form id="orderForm">
+<label>نام شما</label>
+<input id="name" required placeholder="نام و نام خانوادگی">
+<label>راه ارتباطی</label>
+<input id="contactInfo" required placeholder="ایمیل یا شناسه شبکه اجتماعی">
+<label>خدمت موردنظر</label>
+<select id="service">
+<option>طراحی گرافیک و برندینگ</option>
+<option>مدیریت شبکه‌های اجتماعی</option>
+<option>تولید محتوای تصویری</option>
+<option>طراحی وب‌سایت</option>
+<option>بازاریابی دیجیتال</option>
+<option>هوش مصنوعی و اتوماسیون</option>
+<option>سایر خدمات</option>
 </select>
-<textarea id="details" placeholder="توضیحات پروژه و راه ارتباطی شما" required></textarea>
-<button class="btn" type="submit">آماده‌سازی درخواست</button>
-<p class="note" id="formMessage">این فرم فعلاً اطلاعات را در سایت ذخیره یا ارسال نمی‌کند؛ متن درخواست برای کپی آماده می‌شود.</p>
+<label>توضیحات پروژه</label>
+<textarea id="details" placeholder="درباره نیاز و انتظارات خود توضیح دهید..."></textarea>
+<button class="btn" type="submit">آماده‌سازی متن درخواست</button>
+<p id="message" style="color:var(--gold);font-size:13px;margin-top:12px"></p>
 </form>
 </div>
 </section>
 </main>
-<footer><div class="container"><div class="logo">AI BUSINESS</div><p>ایده‌های بزرگ، طراحی حرفه‌ای، راهکارهای هوشمند.</p><p>© 2026 AI Business. All rights reserved.</p></div></footer>
+
+<footer>
+<div class="container">
+<div class="logo">AI BUSINESS</div>
+<p>ایده‌های بزرگ، طراحی حرفه‌ای، راهکارهای هوشمند.</p>
+<p style="margin-top:12px">© 2026 AI BUSINESS — تمامی حقوق محفوظ است.</p>
+</div>
+</footer>
+
 <script>
-document.getElementById('requestForm').addEventListener('submit',function(e){
+document.getElementById('orderForm').addEventListener('submit',function(e){
 e.preventDefault();
-const msg='درخواست همکاری با AI Business\nنام: '+document.getElementById('name').value+'\nکسب‌وکار: '+document.getElementById('business').value+'\nخدمت: '+document.getElementById('service').value+'\nتوضیحات و راه ارتباطی: '+document.getElementById('details').value;
-if(navigator.clipboard&&navigator.clipboard.writeText){
-navigator.clipboard.writeText(msg).then(()=>alert('متن درخواست کپی شد. آن را برای AI Business ارسال کنید.')).catch(()=>alert(msg));
-}else{alert(msg);}
+const text=
+"درخواست همکاری با AI BUSINESS\n"+
+"نام: "+document.getElementById('name').value+"\n"+
+"راه ارتباطی: "+document.getElementById('contactInfo').value+"\n"+
+"خدمت: "+document.getElementById('service').value+"\n"+
+"توضیحات: "+document.getElementById('details').value;
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){
+document.getElementById('message').textContent="متن درخواست کپی شد. می‌توانید آن را برای ما ارسال کنید.";
+}).catch(function(){
+document.getElementById('message').textContent=text;
+});
+}else{
+document.getElementById('message').textContent=text;
+}
 });
 </script>
 </body>
