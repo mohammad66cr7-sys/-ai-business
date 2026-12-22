@@ -142,6 +142,27 @@ async function loadOrders(){
     const quality=document.createElement('select');
     [['pending','در انتظار کنترل کیفیت'],['in_review','در حال بررسی کیفیت'],['approved','تأیید کیفیت'],['needs_changes','نیازمند اصلاح']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;quality.append(o)});
     quality.value=management.quality_status||'pending';
+    const qualityHint=node('p','');
+    qualityHint.setAttribute('role','status');
+    qualityHint.setAttribute('aria-live','polite');
+    qualityHint.style.cssText='font-size:12px;margin:-8px 0 12px;color:#e2bd68';
+    function updateQualityHint(errorText=''){
+      if(errorText){
+        qualityHint.textContent='خطا در کنترل کیفیت: '+errorText;
+        qualityHint.style.color='#ff8b8b';
+        return;
+      }
+      const messages={
+        pending:'وضعیت: هنوز کنترل کیفیت انجام نشده است؛ قبل از تکمیل سفارش، تأیید کیفیت لازم است.',
+        in_review:'وضعیت: سفارش در حال بررسی کیفیت است؛ تا زمان تأیید، آن را تکمیل‌شده نکنید.',
+        approved:'وضعیت: کنترل کیفیت تأیید شده است؛ در صورت تعیین تیم مسئول، امکان تکمیل سفارش وجود دارد.',
+        needs_changes:'هشدار: سفارش نیازمند اصلاح است؛ علت و راهنمای اصلاح را در پیام مشتری بنویسید.'
+      };
+      qualityHint.textContent=messages[quality.value]||'';
+      qualityHint.style.color=quality.value==='needs_changes'?'#ffb36b':'#e2bd68';
+    }
+    quality.addEventListener('change',()=>updateQualityHint());
+    updateQualityHint();
     const internalLabel=node('label','یادداشت داخلی مدیر (فقط مدیر می‌بیند)');
     const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=management.internal_notes||'';
     const customerLabel=node('label','پیام قابل‌نمایش برای مشتری');
@@ -149,7 +170,8 @@ async function loadOrders(){
     const save=document.createElement('button');save.className='btn';save.textContent='ذخیره تغییرات سفارش';
     save.addEventListener('click',async()=>{
       if(select.value==='completed' && quality.value!=='approved'){
-        status('برای تکمیل سفارش، ابتدا کنترل کیفیت را روی «تأیید کیفیت» قرار دهید.',true);
+        updateQualityHint('برای تکمیل سفارش باید وضعیت کنترل کیفیت روی «تأیید کیفیت» باشد.');
+        status('خطا: کنترل کیفیت سفارش تأیید نشده است.',true);
         quality.focus();
         return;
       }
@@ -159,7 +181,8 @@ async function loadOrders(){
         return;
       }
       if(quality.value==='needs_changes' && !customer.value.trim()){
-        status('وقتی سفارش نیازمند اصلاح است، لطفاً پیام راهنمای مشتری را بنویسید.',true);
+        updateQualityHint('این سفارش نیازمند اصلاح است؛ لطفاً علت و راهنمای اصلاح را در بخش پیام مشتری بنویسید.');
+        status('خطا: پیام اصلاحات برای مشتری خالی است.',true);
         customer.focus();
         return;
       }
