@@ -375,7 +375,7 @@ async function loadMyOrders() {
   myOrders.replaceChildren(safeText('p','در حال دریافت سفارش‌ها...','account-hint'));
   const { data, error } = await supabaseClient
     .from('orders')
-    .select('id,order_number,service_type,details,status,created_at')
+    .select('id,order_number,service_type,details,status,customer_update,created_at')
     .eq('user_id', currentUser.id)
     .order('created_at',{ascending:false});
   if (error) {
@@ -394,6 +394,7 @@ async function loadMyOrders() {
       safeText('strong','سفارش شماره '+order.order_number),
       safeText('p','خدمت: '+order.service_type),
       safeText('p','وضعیت: '+({new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'}[order.status] || order.status)),
+      ...(order.customer_update ? [safeText('p','پیام مدیریت: '+order.customer_update)] : []),
       safeText('small',new Date(order.created_at).toLocaleString('fa-IR'))
     );
     myOrders.append(card);
