@@ -187,16 +187,18 @@ async function loadOrders(){
         return;
       }
       save.disabled=true;
+      status('در حال ذخیره تغییرات...');
       const {error:managementSaveError}=await client.from('order_management').upsert({
         order_id:order.id,assigned_team:team.value,quality_status:quality.value,internal_notes:internal.value
       },{onConflict:'order_id'});
-      if(managementSaveError){save.disabled=false;status('ذخیره اطلاعات داخلی انجام نشد.',true);return}
+      if(managementSaveError){save.disabled=false;status(managementSaveError.message||'ذخیره اطلاعات داخلی انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
         status:select.value,customer_update:customer.value
       }).eq('id',order.id);
       save.disabled=false;
       if(updateError){status(updateError.message||'ذخیره وضعیت یا پیام مشتری انجام نشد.',true);return}
-      status('تغییرات سفارش ذخیره شد.');
+      updateQualityHint();
+      status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
     card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,internalLabel,internal,customerLabel,customer,save);
     ordersNode.append(card);
