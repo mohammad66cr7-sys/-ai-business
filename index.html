@@ -302,6 +302,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <button class="btn" type="button" id="signOutBtn">خروج از حساب</button>
     <h3 style="margin-top:22px">سفارش‌های من</h3>
     <div id="myOrders" class="my-orders"><p class="account-hint">در حال دریافت سفارش‌ها...</p></div>
+    <section class="panel" style="margin-top:24px"><h3>پشتیبانی و گفت‌وگو با مدیریت</h3><label for="supportOrder">سفارش مرتبط (اختیاری)</label><select id="supportOrder"><option value="">بدون سفارش مرتبط</option></select><label for="supportSubject">موضوع درخواست</label><input id="supportSubject" maxlength="160" placeholder="مثلاً پیگیری سفارش"><label for="supportFirstMessage">پیام شما</label><textarea id="supportFirstMessage" maxlength="4000" placeholder="پیام خود را بنویسید..."></textarea><button class="btn" type="button" id="createSupportTicket">ثبت درخواست پشتیبانی</button><div id="customerSupportThreads" style="margin-top:18px"></div></section>
   </div>
   <p id="authMessage" role="status" aria-live="polite" class="account-message"></p>
 </div>
@@ -442,6 +443,48 @@ async function loadMyOrders(options={}) {
     myOrders.append(card);
   });
 }
+async function loadCustomerSupport(){
+ const root=document.getElementById('customerSupportThreads');if(!currentUser||!root)return;
+ const {data:tickets,error}=await supabaseClient.from('support_tickets').select('id,order_id,subject,status,created_at').eq('user_id',currentUser.id).order('updated_at',{ascending:false});
+ if(error){root.textContent='دریافت گفتگوها ناموفق بود.';return;}
+ const orderSelect=document.getElementById('supportOrder');
+ const previous=orderSelect.value;
+ orderSelect.replaceChildren(new Option('بدون سفارش مرتبط',''));
+ const {data:orders}=await supabaseClient.from('orders').select('id,order_number').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+ (orders||[]).forEach(o=>orderSelect.add(new Option('سفارش شماره '+o.order_number,o.id)));
+ if(previous)orderSelect.value=previous;
+ root.replaceChildren();
+ if(!tickets||!tickets.length){root.textContent='هنوز درخواست پشتیبانی ثبت نکرده‌اید.';return;}
+ for(const ticket of tickets){
+  const card=document.createElement('article');card.className='my-order';
+  const heading=safeText('strong',ticket.subject+' — '+({open:'باز',answered:'پاسخ داده‌شده',closed:'بسته'}[ticket.status]||ticket.status));card.append(heading);
+  const {data:msgs,error:msgError}=await supabaseClient.from('support_messages').select('sender_role,body,created_at').eq('ticket_id',ticket.id).order('created_at',{ascending:true});
+  if(msgError)card.append(safeText('p','دریافت پیام‌ها ناموفق بود.'));
+  else (msgs||[]).forEach(m=>{const p=safeText('p',(m.sender_role==='admin'?'مدیریت: ':'شما: ')+m.body+' — '+new Date(m.created_at).toLocaleString('fa-IR'));p.style.cssText='white-space:pre-wrap;padding:9px;background:#111;border-radius:7px';card.append(p);});
+  if(ticket.status!=='closed'){
+   const reply=document.createElement('textarea');reply.maxLength=4000;reply.placeholder='پیام بعدی شما...';
+   const send=document.createElement('button');send.className='btn';send.type='button';send.textContent='ارسال پیام';
+   send.addEventListener('click',async()=>{const body=reply.value.trim();if(!body)return;send.disabled=true;const {error}=await supabaseClient.from('support_messages').insert({ticket_id:ticket.id,sender_id:currentUser.id,sender_role:'customer',body});send.disabled=false;if(error){showAuthMessage('ارسال پیام انجام نشد: '+error.message,true);return;}reply.value='';await loadCustomerSupport();});
+   card.append(reply,send);
+  }
+  root.append(card);
+ }
+}
+document.getElementById('createSupportTicket').addEventListener('click',async()=>{
+ if(!currentUser)return;
+ const subject=document.getElementById('supportSubject').value.trim();
+ const body=document.getElementById('supportFirstMessage').value.trim();
+ if(subject.length<3||!body){showAuthMessage('موضوع و متن پیام را کامل وارد کنید.',true);return;}
+ const button=document.getElementById('createSupportTicket');button.disabled=true;
+ const {data:ticket,error}=await supabaseClient.from('support_tickets').insert({user_id:currentUser.id,order_id:document.getElementById('supportOrder').value||null,subject}).select('id').single();
+ if(error){button.disabled=false;showAuthMessage('ثبت درخواست ناموفق بود: '+error.message,true);return;}
+ const {error:messageError}=await supabaseClient.from('support_messages').insert({ticket_id:ticket.id,sender_id:currentUser.id,sender_role:'customer',body});
+ button.disabled=false;
+ if(messageError){showAuthMessage('درخواست ثبت شد اما ارسال پیام اول ناموفق بود: '+messageError.message,true);return;}
+ document.getElementById('supportSubject').value='';document.getElementById('supportFirstMessage').value='';
+ showAuthMessage('درخواست پشتیبانی ثبت و ارسال شد.');
+ await loadCustomerSupport();
+});
 async function updateSession(session) {
   currentUser = session?.user || null;
   authForm.hidden = !!currentUser;
@@ -450,6 +493,7 @@ async function updateSession(session) {
   if (currentUser) {
     document.getElementById('signedInEmail').textContent = currentUser.email || 'حساب مشتری';
     await loadMyOrders();
+    await loadCustomerSupport();
     startCustomerOrderPolling();
   } else {
     stopCustomerOrderPolling();
