@@ -56,18 +56,30 @@ const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
-function renderStats(orders,managementById=new Map()){
+function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const root=document.getElementById('dashboardStats');
   if(!root)return;
   root.replaceChildren();
   const count=fn=>orders.filter(fn).length;
+  const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
+  const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
+  const remaining=totalAmount-totalPaid;
+  const unpaidCount=orders.filter(o=>{
+    const f=financeById.get(o.id)||{};
+    return Number(f.amount_toman||0)>Number(f.paid_toman||0);
+  }).length;
+  const toman=value=>Number(value||0).toLocaleString('fa-IR')+' تومان';
   const stats=[
     ['کل سفارش‌ها',orders.length],
     ['سفارش‌های جدید',count(o=>o.status==='new')],
     ['در حال انجام',count(o=>o.status==='in_progress')],
     ['تکمیل‌شده',count(o=>o.status==='completed')],
     ['نیازمند اصلاح',count(o=>(managementById.get(o.id)||{}).quality_status==='needs_changes')],
-    ['در انتظار بررسی',count(o=>o.status==='reviewing')]
+    ['در انتظار بررسی',count(o=>o.status==='reviewing')],
+    ['مبلغ کل سفارش‌ها',toman(totalAmount)],
+    ['مبلغ دریافت‌شده',toman(totalPaid)],
+    ['مانده قابل‌دریافت',toman(remaining)],
+    ['سفارش‌های دارای مانده',unpaidCount]
   ];
   stats.forEach(([label,value])=>{
     const item=document.createElement('div');item.className='stat';
@@ -137,8 +149,11 @@ async function loadOrders(){
   if(!data.length){renderStats([]);status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
+  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
+  if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
-  renderStats(data,managementById);
+  const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
+  renderStats(data,managementById,financeById);
   data.sort((a,b)=>{
     const pa=priorityInfo(a,managementById.get(a.id)||{}).score;
     const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
@@ -193,6 +208,21 @@ async function loadOrders(){
     }
     quality.addEventListener('change',()=>updateQualityHint());
     updateQualityHint();
+    const finance=financeById.get(order.id)||{amount_toman:0,paid_toman:0,payment_status:'unpaid'};
+    const financeLabel=node('label','مبلغ کل سفارش (تومان)');
+    const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0';amountInput.step='1';amountInput.inputMode='numeric';amountInput.placeholder='مثلاً ۵۰۰۰۰۰';amountInput.value=String(finance.amount_toman||0);
+    const paidLabel=node('label','مبلغ دریافت‌شده (تومان)');
+    const paidInput=document.createElement('input');paidInput.type='number';paidInput.min='0';paidInput.step='1';paidInput.inputMode='numeric';paidInput.placeholder='مبلغ دریافت‌شده';paidInput.value=String(finance.paid_toman||0);
+    const paymentState=node('p','');
+    paymentState.className='muted';
+    function updatePaymentState(){
+      const a=Number(amountInput.value||0),p=Number(paidInput.value||0);
+      paymentState.textContent=p===0?'وضعیت پرداخت: پرداخت‌نشده':p<a?'وضعیت پرداخت: پرداخت جزئی':p===a?'وضعیت پرداخت: تسویه‌شده':'مبلغ دریافتی نباید بیشتر از مبلغ کل باشد.';
+      paymentState.style.color=p>a?'#ff9b9b':'#e2bd68';
+    }
+    amountInput.addEventListener('input',updatePaymentState);
+    paidInput.addEventListener('input',updatePaymentState);
+    updatePaymentState();
     const internalLabel=node('label','یادداشت داخلی مدیر (فقط مدیر می‌بیند)');
     const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=management.internal_notes||'';
     const customerLabel=node('label','پیام قابل‌نمایش برای مشتری');
@@ -216,12 +246,21 @@ async function loadOrders(){
         customer.focus();
         return;
       }
+      const amount=Number(amountInput.value||0),paid=Number(paidInput.value||0);
+      if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>amount){
+        status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
+        paidInput.focus();return;
+      }
       save.disabled=true;
       status('در حال ذخیره تغییرات...');
       const {error:managementSaveError}=await client.from('order_management').upsert({
         order_id:order.id,assigned_team:team.value,quality_status:quality.value,internal_notes:internal.value
       },{onConflict:'order_id'});
       if(managementSaveError){save.disabled=false;status(managementSaveError.message||'ذخیره اطلاعات داخلی انجام نشد.',true);return}
+      const {error:financeSaveError}=await client.from('order_finance').upsert({
+        order_id:order.id,amount_toman:amount,paid_toman:paid
+      },{onConflict:'order_id'});
+      if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
         status:select.value,customer_update:customer.value
       }).eq('id',order.id);
@@ -230,7 +269,7 @@ async function loadOrders(){
       updateQualityHint();
       status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
-    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,internalLabel,internal,customerLabel,customer,save);
+    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,save);
     ordersNode.append(card);
   });
   status('تعداد سفارش‌ها: '+data.length);
