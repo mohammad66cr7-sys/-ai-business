@@ -61,6 +61,27 @@ async function checkAdmin(session){
   document.getElementById('adminEmail').textContent=adminUser.email||'مدیر';
   await loadOrders();
 }
+function suggestTeam(serviceType,details=''){
+  const service=String(serviceType||'').trim();
+  const rules={
+    'طراحی گرافیک و برندینگ':'design',
+    'مدیریت شبکه‌های اجتماعی':'content',
+    'تولید محتوای تصویری':'video',
+    'طراحی وب‌سایت':'web',
+    'بازاریابی دیجیتال':'marketing',
+    'هوش مصنوعی و اتوماسیون':'automation'
+  };
+  if(rules[service]) return rules[service];
+  const text=(service+' '+details).toLowerCase();
+  if(/لوگو|پوستر|بنر|گرافیک|برند/.test(text)) return 'design';
+  if(/پست|استوری|کپشن|شبکه اجتماعی|محتوا/.test(text)) return 'content';
+  if(/ویدئو|ویدیو|تیزر|تدوین|فیلم/.test(text)) return 'video';
+  if(/وب.?سایت|سایت|صفحه فرود/.test(text)) return 'web';
+  if(/بازاریابی|کمپین|تبلیغات|تحلیل رقبا/.test(text)) return 'marketing';
+  if(/هوش مصنوعی|اتوماسیون|گردش.?کار/.test(text)) return 'automation';
+  return 'unassigned';
+}
+const teamLabels={unassigned:'بدون تخصیص',design:'تیم طراحی',content:'تیم محتوا',video:'تیم ویدئو',web:'تیم وب',marketing:'تیم بازاریابی',automation:'تیم اتوماسیون',review:'کنترل کیفیت'};
 async function loadOrders(){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   status('در حال دریافت سفارش‌ها...');
@@ -89,7 +110,11 @@ async function loadOrders(){
     select.value=order.status;
     const team=document.createElement('select');
     [['unassigned','بدون تخصیص'],['design','تیم طراحی'],['content','تیم محتوا'],['video','تیم ویدئو'],['web','تیم وب'],['marketing','تیم بازاریابی'],['automation','تیم اتوماسیون'],['review','کنترل کیفیت']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;team.append(o)});
-    team.value=management.assigned_team||'unassigned';
+    const suggestedTeam=suggestTeam(order.service_type,order.details);
+    const savedTeam=management.assigned_team||'unassigned';
+    team.value=savedTeam!=='unassigned'?savedTeam:suggestedTeam;
+    const suggestion=node('p','پیشنهاد خودکار سیستم: '+teamLabels[suggestedTeam]+(savedTeam!=='unassigned'?' — تخصیص ذخیره‌شده مدیر: '+teamLabels[savedTeam]:' — برای تأیید، تیم را بررسی و ذخیره کنید.'));
+    suggestion.className='muted';
     const quality=document.createElement('select');
     [['pending','در انتظار کنترل کیفیت'],['in_review','در حال بررسی کیفیت'],['approved','تأیید کیفیت'],['needs_changes','نیازمند اصلاح']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;quality.append(o)});
     quality.value=management.quality_status||'pending';
@@ -111,7 +136,7 @@ async function loadOrders(){
       if(updateError){status('اطلاعات داخلی ذخیره شد، اما وضعیت یا پیام مشتری ذخیره نشد.',true);return}
       status('تغییرات سفارش ذخیره شد.');
     });
-    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),team,node('p','کنترل کیفیت'),quality,internalLabel,internal,customerLabel,customer,save);
+    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,internalLabel,internal,customerLabel,customer,save);
     ordersNode.append(card);
   });
   status('تعداد سفارش‌ها: '+data.length);
