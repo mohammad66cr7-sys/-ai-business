@@ -124,6 +124,21 @@ async function loadOrders(){
     const customer=document.createElement('textarea');customer.maxLength=2000;customer.value=order.customer_update||'';
     const save=document.createElement('button');save.className='btn';save.textContent='ذخیره تغییرات سفارش';
     save.addEventListener('click',async()=>{
+      if(select.value==='completed' && quality.value!=='approved'){
+        status('برای تکمیل سفارش، ابتدا کنترل کیفیت را روی «تأیید کیفیت» قرار دهید.',true);
+        quality.focus();
+        return;
+      }
+      if(select.value==='in_progress' && team.value==='unassigned'){
+        status('برای شروع انجام سفارش، ابتدا یک تیم مسئول تعیین کنید.',true);
+        team.focus();
+        return;
+      }
+      if(quality.value==='needs_changes' && !customer.value.trim()){
+        status('وقتی سفارش نیازمند اصلاح است، لطفاً پیام راهنمای مشتری را بنویسید.',true);
+        customer.focus();
+        return;
+      }
       save.disabled=true;
       const {error:managementSaveError}=await client.from('order_management').upsert({
         order_id:order.id,assigned_team:team.value,quality_status:quality.value,internal_notes:internal.value
