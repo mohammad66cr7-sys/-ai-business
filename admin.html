@@ -65,12 +65,16 @@ async function loadOrders(){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
-    .select('id,order_number,customer_name,contact,service_type,details,status,assigned_team,quality_status,internal_notes,customer_update,created_at')
+    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   ordersNode.replaceChildren();
   if(!data.length){status('هنوز سفارشی ثبت نشده است.');return}
+  const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
+  if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
+  const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
   data.forEach(order=>{
+    const management=managementById.get(order.id)||{};
     const card=document.createElement('article');card.className='order';
     card.append(node('h3','سفارش شماره '+order.order_number));
     card.append(node('p','مشتری: '+order.customer_name));
@@ -85,23 +89,26 @@ async function loadOrders(){
     select.value=order.status;
     const team=document.createElement('select');
     [['unassigned','بدون تخصیص'],['design','تیم طراحی'],['content','تیم محتوا'],['video','تیم ویدئو'],['web','تیم وب'],['marketing','تیم بازاریابی'],['automation','تیم اتوماسیون'],['review','کنترل کیفیت']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;team.append(o)});
-    team.value=order.assigned_team||'unassigned';
+    team.value=management.assigned_team||'unassigned';
     const quality=document.createElement('select');
     [['pending','در انتظار کنترل کیفیت'],['in_review','در حال بررسی کیفیت'],['approved','تأیید کیفیت'],['needs_changes','نیازمند اصلاح']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;quality.append(o)});
-    quality.value=order.quality_status||'pending';
+    quality.value=management.quality_status||'pending';
     const internalLabel=node('label','یادداشت داخلی مدیر (فقط مدیر می‌بیند)');
-    const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=order.internal_notes||'';
+    const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=management.internal_notes||'';
     const customerLabel=node('label','پیام قابل‌نمایش برای مشتری');
     const customer=document.createElement('textarea');customer.maxLength=2000;customer.value=order.customer_update||'';
     const save=document.createElement('button');save.className='btn';save.textContent='ذخیره تغییرات سفارش';
     save.addEventListener('click',async()=>{
       save.disabled=true;
+      const {error:managementSaveError}=await client.from('order_management').upsert({
+        order_id:order.id,assigned_team:team.value,quality_status:quality.value,internal_notes:internal.value
+      },{onConflict:'order_id'});
+      if(managementSaveError){save.disabled=false;status('ذخیره اطلاعات داخلی انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
-        status:select.value,assigned_team:team.value,quality_status:quality.value,
-        internal_notes:internal.value,customer_update:customer.value
+        status:select.value,customer_update:customer.value
       }).eq('id',order.id);
       save.disabled=false;
-      if(updateError){status('ذخیره تغییرات انجام نشد؛ دوباره تلاش کنید.',true);return}
+      if(updateError){status('اطلاعات داخلی ذخیره شد، اما وضعیت یا پیام مشتری ذخیره نشد.',true);return}
       status('تغییرات سفارش ذخیره شد.');
     });
     card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),team,node('p','کنترل کیفیت'),quality,internalLabel,internal,customerLabel,customer,save);
