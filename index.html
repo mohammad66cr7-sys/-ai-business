@@ -413,7 +413,7 @@ async function signUp() {
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
   if (!email || password.length < 8) return showAuthMessage('ایمیل معتبر و رمز عبور حداقل ۸ نویسه‌ای وارد کنید.',true);
-  const {data,error} = await supabaseClient.auth.signUp({email,password});
+  const {data,error} = await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
   if (error) return showAuthMessage('ساخت حساب انجام نشد. اطلاعات را بررسی کنید و دوباره تلاش کنید.',true);
   if (data.session) {
     await updateSession(data.session);
