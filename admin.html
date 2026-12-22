@@ -14,6 +14,11 @@
 input,select,textarea{width:100%;padding:12px;margin:7px 0 15px;background:#090909;border:1px solid #444;border-radius:7px;color:#fff;font:inherit}textarea{min-height:85px;resize:vertical}
 label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 .order{display:grid;gap:8px}.order h3{color:#e2bd68;margin:0}.order p{margin:0;color:#ccc;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+.stat{background:#101010;border:1px solid #ffffff20;border-radius:10px;padding:12px}
+.stat strong{display:block;color:#e2bd68;font-size:23px;line-height:1.5}
+.stat span{font-size:12px;color:#bbb}
+.stat-note{grid-column:1/-1;color:#bbb;font-size:12px;padding:4px 2px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .status{color:#e2bd68;font-size:13px;min-height:24px}
 </style>
@@ -32,6 +37,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <p>واردشده با: <strong id="adminEmail"></strong></p>
     <button class="btn" id="logout" type="button">خروج</button>
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
+    <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 </div>
@@ -50,6 +56,29 @@ const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
+function renderStats(orders,managementById=new Map()){
+  const root=document.getElementById('dashboardStats');
+  if(!root)return;
+  root.replaceChildren();
+  const count=fn=>orders.filter(fn).length;
+  const stats=[
+    ['کل سفارش‌ها',orders.length],
+    ['سفارش‌های جدید',count(o=>o.status==='new')],
+    ['در حال انجام',count(o=>o.status==='in_progress')],
+    ['تکمیل‌شده',count(o=>o.status==='completed')],
+    ['نیازمند اصلاح',count(o=>(managementById.get(o.id)||{}).quality_status==='needs_changes')],
+    ['در انتظار بررسی',count(o=>o.status==='reviewing')]
+  ];
+  stats.forEach(([label,value])=>{
+    const item=document.createElement('div');item.className='stat';
+    item.append(node('strong',String(value)),node('span',label));root.append(item);
+  });
+  const serviceCounts=new Map();
+  orders.forEach(o=>serviceCounts.set(o.service_type,(serviceCounts.get(o.service_type)||0)+1));
+  const top=[...serviceCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const note=node('p',top.length?'پرتقاضاترین خدمات: '+top.map(([name,total])=>name+' ('+total+')').join(' • '):'با ثبت سفارش‌ها، گزارش خدمات اینجا نمایش داده می‌شود.');
+  note.className='stat-note';root.append(note);
+}
 async function checkAdmin(session){
   adminUser=session?.user||null;
   const allowed=!!adminUser && adminUser.app_metadata?.role==='admin';
@@ -105,10 +134,11 @@ async function loadOrders(){
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   ordersNode.replaceChildren();
-  if(!data.length){status('هنوز سفارشی ثبت نشده است.');return}
+  if(!data.length){renderStats([]);status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
+  renderStats(data,managementById);
   data.sort((a,b)=>{
     const pa=priorityInfo(a,managementById.get(a.id)||{}).score;
     const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
