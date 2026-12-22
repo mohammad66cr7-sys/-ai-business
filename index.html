@@ -357,7 +357,7 @@ let customerOrderPollTimer = null;
 function stopCustomerOrderPolling(){if(customerOrderPollTimer)clearInterval(customerOrderPollTimer);customerOrderPollTimer=null;knownCustomerOrders=null;}
 function startCustomerOrderPolling(){
   stopCustomerOrderPolling();
-  customerOrderPollTimer=setInterval(()=>{if(currentUser&&!document.hidden)loadMyOrders({silent:true});},30000);
+  customerOrderPollTimer=setInterval(()=>{if(currentUser&&!document.hidden){loadMyOrders({silent:true});loadCustomerSupport();}},30000);
 }
 
 function showAuthMessage(text, isError=false) {
