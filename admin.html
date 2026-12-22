@@ -1,1 +1,113 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>پنل مدیریت درخواست‌ها | AI BUSINESS</title><link rel="icon" href="images/ai-business-logo.svg"><style>*{box-sizing:border-box}body{margin:0;background:#090909;color:#fff;font-family:Tahoma,Arial,sans-serif;line-height:1.9}.wrap{width:min(1050px,92%);margin:35px auto}a{color:#e2bd68;text-decoration:none}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.panel,.order{background:#151515;border:1px solid #ffffff20;border-radius:13px;padding:20px;margin:18px 0}.muted{color:#aaa;font-size:13px}.btn{border:0;border-radius:7px;padding:10px 16px;background:#e2bd68;color:#111;font-weight:bold;cursor:pointer;margin:4px}.danger{background:#492727;color:#ffdada}.order h3{color:#e2bd68}.empty{text-align:center;padding:35px;color:#aaa}.actions{display:flex;gap:8px;flex-wrap:wrap}small{color:#aaa}</style></head><body><main class="wrap"><div class="top"><div><a href="index.html">← بازگشت به سایت</a><h1>پنل درخواست‌های AI BUSINESS</h1></div><img src="images/ai-business-logo.svg" alt="AI BUSINESS" width="100"></div><div class="panel"><strong>محدودیت مهم:</strong><p class="muted">این نسخه درخواست‌ها را فقط در حافظه همین مرورگر و همین دستگاه ذخیره می‌کند. برای دریافت سفارش از دستگاه‌های دیگر یا مشتریان، باید بعداً سرویس بک‌اند امن و مقصد ارسال سفارش متصل شود. اطلاعات این صفحه را روی دستگاه مشترک نگه ندارید.</p><div class="actions"><button class="btn" id="export">خروجی JSON</button><button class="btn danger" id="clear">پاک‌کردن درخواست‌های این دستگاه</button></div><p id="status" class="muted"></p></div><div id="orders"></div></main><script>const KEY='aibusiness_orders_v1';const root=document.getElementById('orders');function get(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}function render(){const data=get();root.innerHTML='';if(!data.length){root.innerHTML='<div class="panel empty">هنوز درخواستی در این مرورگر ذخیره نشده است.</div>';return}data.slice().reverse().forEach((o,i)=>{const el=document.createElement('article');el.className='order';const title=document.createElement('h3');title.textContent=o.service||'درخواست جدید';const info=document.createElement('p');info.textContent='نام: '+o.name+' | راه ارتباطی: '+o.contact;const date=document.createElement('small');date.textContent=new Date(o.createdAt).toLocaleString('fa-IR');const detail=document.createElement('p');detail.textContent=o.details||'بدون توضیحات';const del=document.createElement('button');del.className='btn danger';del.textContent='حذف';del.onclick=()=>{const a=get();a.splice(a.length-1-i,1);localStorage.setItem(KEY,JSON.stringify(a));render()};el.append(title,info,date,detail,del);root.append(el)})}document.getElementById('export').onclick=()=>{const blob=new Blob([JSON.stringify(get(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ai-business-orders.json';a.click();URL.revokeObjectURL(url);document.getElementById('status').textContent='فایل خروجی آماده شد.'};document.getElementById('clear').onclick=()=>{if(confirm('همه درخواست‌های ذخیره‌شده در این مرورگر پاک شوند؟')){localStorage.removeItem(KEY);render()}};render();</script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>پنل مدیریت سفارش‌ها | AI BUSINESS</title>
+<link rel="icon" href="images/ai-business-logo.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090909;color:#fff;font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+.wrap{width:min(1050px,92%);margin:35px auto}a{color:#e2bd68;text-decoration:none}
+.panel,.order{background:#151515;border:1px solid #ffffff20;border-radius:13px;padding:20px;margin:18px 0}
+.muted{color:#aaa;font-size:13px}.gold{color:#e2bd68}.btn{border:0;border-radius:7px;padding:10px 16px;background:#e2bd68;color:#111;font-weight:bold;cursor:pointer;margin:4px}
+input,select{width:100%;padding:12px;margin:7px 0 15px;background:#090909;border:1px solid #444;border-radius:7px;color:#fff;font:inherit}
+label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
+.order{display:grid;gap:8px}.order h3{color:#e2bd68;margin:0}.order p{margin:0;color:#ccc;font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.status{color:#e2bd68;font-size:13px;min-height:24px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="top"><div><a href="index.html">← بازگشت به سایت</a><h1>پنل مدیریت سفارش‌ها</h1></div><img src="images/ai-business-logo.svg" alt="AI BUSINESS" width="90"></div>
+<div class="panel">
+  <p class="muted">ورود فقط برای حسابی مجاز است که نقش مدیریتی آن از طریق تنظیمات امن Supabase در <code>app_metadata.role = admin</code> تعیین شده باشد. نقش مدیریتی از داخل این صفحه قابل ساخت یا تغییر نیست.</p>
+  <div id="loginBox">
+    <label for="email">ایمیل مدیر</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" required>
+    <button class="btn" id="login" type="button">ورود مدیر</button>
+  </div>
+  <div id="adminBox" hidden>
+    <p>واردشده با: <strong id="adminEmail"></strong></p>
+    <button class="btn" id="logout" type="button">خروج</button>
+    <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</div>
+<div id="orders"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const client=window.supabase.createClient(
+  'https://nyrgcjjqlcfsbsowsamw.supabase.co',
+  'sb_publishable_jVnscujZY-NeNHg4RpTJ2Q_jHfHWlcm'
+);
+const statusNode=document.getElementById('status');
+const ordersNode=document.getElementById('orders');
+const loginBox=document.getElementById('loginBox');
+const adminBox=document.getElementById('adminBox');
+let adminUser=null;
+function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
+function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
+async function checkAdmin(session){
+  adminUser=session?.user||null;
+  const allowed=!!adminUser && adminUser.app_metadata?.role==='admin';
+  loginBox.hidden=!!adminUser;
+  adminBox.hidden=!allowed;
+  ordersNode.replaceChildren();
+  if(!adminUser){status('برای مشاهده سفارش‌ها وارد حساب مدیر شوید.');return}
+  if(!allowed){loginBox.hidden=false;status('این حساب دسترسی مدیریت ندارد.',true);await client.auth.signOut();adminUser=null;return}
+  document.getElementById('adminEmail').textContent=adminUser.email||'مدیر';
+  await loadOrders();
+}
+async function loadOrders(){
+  if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
+  status('در حال دریافت سفارش‌ها...');
+  const {data,error}=await client.from('orders')
+    .select('id,order_number,customer_name,contact,service_type,details,status,created_at')
+    .order('created_at',{ascending:false});
+  if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
+  ordersNode.replaceChildren();
+  if(!data.length){status('هنوز سفارشی ثبت نشده است.');return}
+  data.forEach(order=>{
+    const card=document.createElement('article');card.className='order';
+    card.append(node('h3','سفارش شماره '+order.order_number));
+    card.append(node('p','مشتری: '+order.customer_name));
+    card.append(node('p','راه ارتباطی: '+order.contact));
+    card.append(node('p','خدمت: '+order.service_type));
+    card.append(node('p','توضیحات: '+order.details));
+    card.append(node('small',new Date(order.created_at).toLocaleString('fa-IR')));
+    const select=document.createElement('select');
+    [['new','جدید'],['reviewing','در حال بررسی'],['in_progress','در حال انجام'],['completed','تکمیل‌شده'],['cancelled','لغوشده']].forEach(([value,label])=>{
+      const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
+    });
+    select.value=order.status;
+    const save=document.createElement('button');save.className='btn';save.textContent='ذخیره وضعیت';
+    save.addEventListener('click',async()=>{
+      save.disabled=true;
+      const {error:updateError}=await client.from('orders').update({status:select.value}).eq('id',order.id);
+      save.disabled=false;
+      if(updateError){status('تغییر وضعیت ذخیره نشد.',true);return}
+      status('وضعیت سفارش به‌روزرسانی شد.');
+    });
+    card.append(select,save);ordersNode.append(card);
+  });
+  status('تعداد سفارش‌ها: '+data.length);
+}
+document.getElementById('login').addEventListener('click',async()=>{
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  if(!email||!password){status('ایمیل و رمز عبور را وارد کنید.',true);return}
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error){status('ورود انجام نشد؛ اطلاعات را بررسی کنید.',true);return}
+  await checkAdmin(data.session);
+});
+document.getElementById('logout').addEventListener('click',async()=>{
+  await client.auth.signOut();await checkAdmin(null);
+});
+document.getElementById('refresh').addEventListener('click',loadOrders);
+client.auth.getSession().then(({data})=>checkAdmin(data.session));
+client.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>checkAdmin(session))});
+</script>
+</body>
+</html>
