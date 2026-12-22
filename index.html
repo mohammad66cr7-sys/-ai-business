@@ -401,6 +401,11 @@ async function loadMyOrders(options={}) {
     });
   }
   knownCustomerOrders=current;
+  const historyByOrder=new Map();
+  if(data && data.length){
+    const {data:historyRows,error:historyError}=await supabaseClient.from('order_status_history').select('order_id,old_status,new_status,changed_at').in('order_id',data.map(order=>order.id)).order('changed_at',{ascending:false});
+    if(!historyError)(historyRows||[]).forEach(item=>{if(!historyByOrder.has(item.order_id))historyByOrder.set(item.order_id,[]);historyByOrder.get(item.order_id).push(item);});
+  }
   myOrders.replaceChildren();
   if(alerts.length){
     const notice=safeText('div','🔔 '+alerts.join(' | '),'account-hint');
@@ -422,6 +427,18 @@ async function loadMyOrders(options={}) {
       ...(order.customer_update ? [safeText('p','پیام مدیریت: '+order.customer_update)] : []),
       safeText('small',new Date(order.created_at).toLocaleString('fa-IR'))
     );
+    const history=historyByOrder.get(order.id)||[];
+    if(history.length){
+      const historyTitle=safeText('p','تاریخچه وضعیت سفارش:');
+      historyTitle.style.cssText='margin-top:10px;color:var(--gold);font-weight:bold';
+      card.append(historyTitle);
+      history.slice(0,6).reverse().forEach(item=>{
+        const label=({new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'}[item.new_status]||item.new_status);
+        const entry=safeText('small','• '+label+' — '+new Date(item.changed_at).toLocaleString('fa-IR'));
+        entry.style.cssText='display:block;color:#bbb;margin:3px 0';
+        card.append(entry);
+      });
+    }
     myOrders.append(card);
   });
 }
