@@ -38,6 +38,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <button class="btn" id="logout" type="button">خروج</button>
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
+    <div id="orderAlerts" class="panel" hidden role="status" aria-live="polite" style="border-color:#e2bd68;color:#e2bd68;margin:12px 0"></div>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 </div>
@@ -54,6 +55,13 @@ const ordersNode=document.getElementById('orders');
 const loginBox=document.getElementById('loginBox');
 const adminBox=document.getElementById('adminBox');
 let adminUser=null;
+let knownOrderIds=null;
+let orderPollTimer=null;
+function startOrderPolling(){
+  if(orderPollTimer)clearInterval(orderPollTimer);
+  orderPollTimer=setInterval(()=>{if(adminUser&&adminUser.app_metadata?.role==='admin'&&!document.hidden)loadOrders({silent:true});},30000);
+}
+function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;}
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
@@ -97,10 +105,11 @@ async function checkAdmin(session){
   loginBox.hidden=!!adminUser;
   adminBox.hidden=!allowed;
   ordersNode.replaceChildren();
-  if(!adminUser){status('برای مشاهده سفارش‌ها وارد حساب مدیر شوید.');return}
+  if(!adminUser){stopOrderPolling();status('برای مشاهده سفارش‌ها وارد حساب مدیر شوید.');return}
   if(!allowed){loginBox.hidden=false;status('این حساب دسترسی مدیریت ندارد.',true);await client.auth.signOut();adminUser=null;return}
   document.getElementById('adminEmail').textContent=adminUser.email||'مدیر';
   await loadOrders();
+  startOrderPolling();
 }
 function suggestTeam(serviceType,details=''){
   const service=String(serviceType||'').trim();
@@ -138,13 +147,26 @@ function priorityInfo(order,management={}){
   const label=score>=80?'فوری':score>=55?'اولویت بالا':score>=30?'عادی':'کم‌اولویت';
   return {score,label,reason:reasons.join(' • ')||'بدون مورد فوری'};
 }
-async function loadOrders(){
+async function loadOrders(options={}){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
-  status('در حال دریافت سفارش‌ها...');
+  if(!options.silent)status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
     .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
+  const currentIds=new Set((data||[]).map(o=>o.id));
+  const alertBox=document.getElementById('orderAlerts');
+  if(knownOrderIds!==null){
+    const added=data.filter(o=>!knownOrderIds.has(o.id));
+    if(added.length){
+      alertBox.hidden=false;
+      alertBox.textContent='🔔 '+added.length+' سفارش جدید ثبت شد: '+added.map(o=>'#'+o.order_number+' — '+o.service_type).join(' | ');
+      if('Notification' in window && Notification.permission==='granted'){
+        new Notification('سفارش جدید در AI BUSINESS',{body:added.map(o=>'#'+o.order_number+' — '+o.service_type).join('، ')});
+      }
+    }
+  }
+  knownOrderIds=currentIds;
   ordersNode.replaceChildren();
   if(!data.length){renderStats([]);status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
@@ -272,7 +294,7 @@ async function loadOrders(){
     card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,save);
     ordersNode.append(card);
   });
-  status('تعداد سفارش‌ها: '+data.length);
+  if(!options.silent)status('تعداد سفارش‌ها: '+data.length);
 }
 document.getElementById('login').addEventListener('click',async()=>{
   const email=document.getElementById('email').value.trim();
