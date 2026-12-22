@@ -82,6 +82,21 @@ function suggestTeam(serviceType,details=''){
   return 'unassigned';
 }
 const teamLabels={unassigned:'بدون تخصیص',design:'تیم طراحی',content:'تیم محتوا',video:'تیم ویدئو',web:'تیم وب',marketing:'تیم بازاریابی',automation:'تیم اتوماسیون',review:'کنترل کیفیت'};
+function priorityInfo(order,management={}){
+  if(order.status==='completed'||order.status==='cancelled')return {score:-100,label:'بسته‌شده',reason:'این سفارش بسته شده است.'};
+  const ageHours=Math.max(0,(Date.now()-new Date(order.created_at).getTime())/3600000);
+  let score=0;const reasons=[];
+  if(order.status==='new'){score+=50;reasons.push('سفارش جدید');}
+  else if(order.status==='reviewing'){score+=35;reasons.push('در انتظار بررسی');}
+  else if(order.status==='in_progress'){score+=20;reasons.push('در حال انجام');}
+  if(management.quality_status==='needs_changes'){score+=45;reasons.push('نیازمند اصلاح');}
+  if(management.quality_status==='in_review'){score+=10;reasons.push('در حال کنترل کیفیت');}
+  if(ageHours>=48){score+=25;reasons.push('بیش از ۴۸ ساعت');}
+  else if(ageHours>=24){score+=15;reasons.push('بیش از ۲۴ ساعت');}
+  else if(ageHours>=6){score+=5;reasons.push('بیش از ۶ ساعت');}
+  const label=score>=80?'فوری':score>=55?'اولویت بالا':score>=30?'عادی':'کم‌اولویت';
+  return {score,label,reason:reasons.join(' • ')||'بدون مورد فوری'};
+}
 async function loadOrders(){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   status('در حال دریافت سفارش‌ها...');
@@ -94,10 +109,19 @@ async function loadOrders(){
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
+  data.sort((a,b)=>{
+    const pa=priorityInfo(a,managementById.get(a.id)||{}).score;
+    const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
+    return pb-pa || new Date(a.created_at)-new Date(b.created_at);
+  });
   data.forEach(order=>{
     const management=managementById.get(order.id)||{};
+    const priority=priorityInfo(order,management);
     const card=document.createElement('article');card.className='order';
     card.append(node('h3','سفارش شماره '+order.order_number));
+    const priorityNode=node('p','اولویت هوشمند: '+priority.label+' — '+priority.reason);
+    priorityNode.style.cssText='color:'+(priority.score>=80?'#ff8b8b':priority.score>=55?'#e2bd68':'#aaa')+';font-weight:bold';
+    card.append(priorityNode);
     card.append(node('p','مشتری: '+order.customer_name));
     card.append(node('p','راه ارتباطی: '+order.contact));
     card.append(node('p','خدمت: '+order.service_type));
