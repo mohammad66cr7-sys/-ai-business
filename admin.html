@@ -210,9 +210,9 @@ async function loadOrders(){
     updateQualityHint();
     const finance=financeById.get(order.id)||{amount_toman:0,paid_toman:0,payment_status:'unpaid'};
     const financeLabel=node('label','مبلغ کل سفارش (تومان)');
-    const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0';amountInput.step='1';amountInput.inputMode='numeric';amountInput.placeholder='مثلاً ۵۰۰۰۰۰';amountInput.value=String(finance.amount_toman||0);
+    const amountInput=document.createElement('input');amountInput.type='text';amountInput.inputMode='numeric';amountInput.autocomplete='off';amountInput.placeholder='مثلاً ۵۰۰۰۰۰';amountInput.value=String(finance.amount_toman||0);
     const paidLabel=node('label','مبلغ دریافت‌شده (تومان)');
-    const paidInput=document.createElement('input');paidInput.type='number';paidInput.min='0';paidInput.step='1';paidInput.inputMode='numeric';paidInput.placeholder='مبلغ دریافت‌شده';paidInput.value=String(finance.paid_toman||0);
+    const paidInput=document.createElement('input');paidInput.type='text';paidInput.inputMode='numeric';paidInput.autocomplete='off';paidInput.placeholder='مبلغ دریافت‌شده';paidInput.value=String(finance.paid_toman||0);
     const paymentState=node('p','');
     paymentState.className='muted';
     function updatePaymentState(){
