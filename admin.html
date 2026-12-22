@@ -11,7 +11,7 @@
 .wrap{width:min(1050px,92%);margin:35px auto}a{color:#e2bd68;text-decoration:none}
 .panel,.order{background:#151515;border:1px solid #ffffff20;border-radius:13px;padding:20px;margin:18px 0}
 .muted{color:#aaa;font-size:13px}.gold{color:#e2bd68}.btn{border:0;border-radius:7px;padding:10px 16px;background:#e2bd68;color:#111;font-weight:bold;cursor:pointer;margin:4px}
-input,select{width:100%;padding:12px;margin:7px 0 15px;background:#090909;border:1px solid #444;border-radius:7px;color:#fff;font:inherit}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 15px;background:#090909;border:1px solid #444;border-radius:7px;color:#fff;font:inherit}textarea{min-height:85px;resize:vertical}
 label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 .order{display:grid;gap:8px}.order h3{color:#e2bd68;margin:0}.order p{margin:0;color:#ccc;font-size:13px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -65,7 +65,7 @@ async function loadOrders(){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
-    .select('id,order_number,customer_name,contact,service_type,details,status,created_at')
+    .select('id,order_number,customer_name,contact,service_type,details,status,assigned_team,quality_status,internal_notes,customer_update,created_at')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   ordersNode.replaceChildren();
@@ -83,15 +83,29 @@ async function loadOrders(){
       const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
     });
     select.value=order.status;
-    const save=document.createElement('button');save.className='btn';save.textContent='ذخیره وضعیت';
+    const team=document.createElement('select');
+    [['unassigned','بدون تخصیص'],['design','تیم طراحی'],['content','تیم محتوا'],['video','تیم ویدئو'],['web','تیم وب'],['marketing','تیم بازاریابی'],['automation','تیم اتوماسیون'],['review','کنترل کیفیت']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;team.append(o)});
+    team.value=order.assigned_team||'unassigned';
+    const quality=document.createElement('select');
+    [['pending','در انتظار کنترل کیفیت'],['in_review','در حال بررسی کیفیت'],['approved','تأیید کیفیت'],['needs_changes','نیازمند اصلاح']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;quality.append(o)});
+    quality.value=order.quality_status||'pending';
+    const internalLabel=node('label','یادداشت داخلی مدیر (فقط مدیر می‌بیند)');
+    const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=order.internal_notes||'';
+    const customerLabel=node('label','پیام قابل‌نمایش برای مشتری');
+    const customer=document.createElement('textarea');customer.maxLength=2000;customer.value=order.customer_update||'';
+    const save=document.createElement('button');save.className='btn';save.textContent='ذخیره تغییرات سفارش';
     save.addEventListener('click',async()=>{
       save.disabled=true;
-      const {error:updateError}=await client.from('orders').update({status:select.value}).eq('id',order.id);
+      const {error:updateError}=await client.from('orders').update({
+        status:select.value,assigned_team:team.value,quality_status:quality.value,
+        internal_notes:internal.value,customer_update:customer.value
+      }).eq('id',order.id);
       save.disabled=false;
-      if(updateError){status('تغییر وضعیت ذخیره نشد.',true);return}
-      status('وضعیت سفارش به‌روزرسانی شد.');
+      if(updateError){status('ذخیره تغییرات انجام نشد؛ دوباره تلاش کنید.',true);return}
+      status('تغییرات سفارش ذخیره شد.');
     });
-    card.append(select,save);ordersNode.append(card);
+    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),team,node('p','کنترل کیفیت'),quality,internalLabel,internal,customerLabel,customer,save);
+    ordersNode.append(card);
   });
   status('تعداد سفارش‌ها: '+data.length);
 }
