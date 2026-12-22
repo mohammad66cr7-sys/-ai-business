@@ -192,7 +192,7 @@ async function loadOrders(options={}){
   }
   knownOrderIds=currentIds;
   ordersNode.replaceChildren();
-  if(!data.length){renderStats([]);status('هنوز سفارشی ثبت نشده است.');return}
+  if(!data.length){renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
   const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
