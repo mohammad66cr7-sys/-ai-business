@@ -376,6 +376,7 @@ async function loadMyOrders() {
   const { data, error } = await supabaseClient
     .from('orders')
     .select('id,order_number,service_type,details,status,created_at')
+    .eq('user_id', currentUser.id)
     .order('created_at',{ascending:false});
   if (error) {
     myOrders.replaceChildren(safeText('p','دریافت سفارش‌ها انجام نشد. دوباره وارد حساب شوید یا بعداً تلاش کنید.','account-hint'));
