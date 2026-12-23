@@ -57,12 +57,13 @@ const loginBox=document.getElementById('loginBox');
 const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 let knownOrderIds=null;
+let knownOverdueIds=null;
 let orderPollTimer=null;
 function startOrderPolling(){
   if(orderPollTimer)clearInterval(orderPollTimer);
   orderPollTimer=setInterval(()=>{if(adminUser&&adminUser.app_metadata?.role==='admin'&&!document.hidden)loadOrders({silent:true});},30000);
 }
-function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;}
+function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;knownOverdueIds=null;}
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
@@ -73,6 +74,10 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
   const remaining=totalAmount-totalPaid;
+  const now=Date.now();
+  const activeOrders=orders.filter(o=>!['completed','cancelled'].includes(o.status));
+  const overdueCount=activeOrders.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()<now).length;
+  const dueSoonCount=activeOrders.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()>=now&&new Date(o.delivery_due_at).getTime()<=now+24*60*60*1000).length;
   const unpaidCount=orders.filter(o=>{
     const f=financeById.get(o.id)||{};
     return Number(f.amount_toman||0)>Number(f.paid_toman||0);
@@ -88,7 +93,9 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
     ['مبلغ کل سفارش‌ها',toman(totalAmount)],
     ['مبلغ دریافت‌شده',toman(totalPaid)],
     ['مانده قابل‌دریافت',toman(remaining)],
-    ['سفارش‌های دارای مانده',unpaidCount]
+    ['سفارش‌های دارای مانده',unpaidCount],
+    ['تحویل عقب‌افتاده',overdueCount],
+    ['موعد تحویل تا ۲۴ ساعت آینده',dueSoonCount]
   ];
   stats.forEach(([label,value])=>{
     const item=document.createElement('div');item.className='stat';
@@ -142,6 +149,11 @@ function priorityInfo(order,management={}){
   else if(order.status==='in_progress'){score+=20;reasons.push('در حال انجام');}
   if(management.quality_status==='needs_changes'){score+=45;reasons.push('نیازمند اصلاح');}
   if(management.quality_status==='in_review'){score+=10;reasons.push('در حال کنترل کیفیت');}
+  if(order.delivery_due_at){
+    const hoursLeft=(new Date(order.delivery_due_at).getTime()-Date.now())/3600000;
+    if(hoursLeft<0){score+=100;reasons.push('موعد تحویل گذشته');}
+    else if(hoursLeft<=24){score+=35;reasons.push('موعد تحویل نزدیک است');}
+  }
   if(ageHours>=48){score+=25;reasons.push('بیش از ۴۸ ساعت');}
   else if(ageHours>=24){score+=15;reasons.push('بیش از ۲۴ ساعت');}
   else if(ageHours>=6){score+=5;reasons.push('بیش از ۶ ساعت');}
@@ -188,22 +200,32 @@ async function loadOrders(options={}){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   if(!options.silent)status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
-    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at')
+    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   const currentIds=new Set((data||[]).map(o=>o.id));
+  const now=Date.now();
+  const active=data.filter(o=>!['completed','cancelled'].includes(o.status));
+  const overdue=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()<now);
+  const dueSoon=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()>=now&&new Date(o.delivery_due_at).getTime()<=now+24*60*60*1000);
+  const overdueIds=new Set(overdue.map(o=>o.id));
   const alertBox=document.getElementById('orderAlerts');
+  const alertParts=[];
   if(knownOrderIds!==null){
     const added=data.filter(o=>!knownOrderIds.has(o.id));
     if(added.length){
-      alertBox.hidden=false;
-      alertBox.textContent='🔔 '+added.length+' سفارش جدید ثبت شد: '+added.map(o=>'#'+o.order_number+' — '+o.service_type).join(' | ');
-      if('Notification' in window && Notification.permission==='granted'){
-        new Notification('سفارش جدید در AI BUSINESS',{body:added.map(o=>'#'+o.order_number+' — '+o.service_type).join('، ')});
-      }
+      alertParts.push('🔔 '+added.length+' سفارش جدید ثبت شد: '+added.map(o=>'#'+o.order_number+' — '+o.service_type).join(' | '));
+      if('Notification' in window && Notification.permission==='granted')new Notification('سفارش جدید در AI BUSINESS',{body:added.map(o=>'#'+o.order_number+' — '+o.service_type).join('، ')});
     }
+    const newlyOverdue=overdue.filter(o=>!knownOverdueIds?.has(o.id));
+    if(newlyOverdue.length&&'Notification' in window&&Notification.permission==='granted')new Notification('هشدار موعد تحویل',{body:newlyOverdue.map(o=>'سفارش #'+o.order_number+' عقب افتاده است').join('، ')});
   }
+  if(overdue.length)alertParts.push('⚠️ '+overdue.length+' سفارش از موعد تحویل گذشته است: '+overdue.map(o=>'#'+o.order_number).join('، '));
+  if(dueSoon.length)alertParts.push('⏰ '+dueSoon.length+' سفارش موعد تحویل در ۲۴ ساعت آینده دارد.');
+  alertBox.hidden=!alertParts.length;
+  alertBox.textContent=alertParts.join(' | ');
   knownOrderIds=currentIds;
+  knownOverdueIds=overdueIds;
   ordersNode.replaceChildren();
   if(!data.length){renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
@@ -231,6 +253,10 @@ async function loadOrders(options={}){
     card.append(node('p','خدمت: '+order.service_type));
     card.append(node('p','توضیحات: '+order.details));
     card.append(node('small',new Date(order.created_at).toLocaleString('fa-IR')));
+    const deliveryLabel=node('label','زمان تحویل وعده‌داده‌شده');
+    const deliveryInput=document.createElement('input');deliveryInput.type='datetime-local';deliveryInput.value=order.delivery_due_at?(()=>{const d=new Date(order.delivery_due_at);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());})():'';
+    const deliveryHint=node('p',order.delivery_due_at?'موعد فعلی: '+new Date(order.delivery_due_at).toLocaleString('fa-IR'):'هنوز زمان تحویل تعیین نشده است.');deliveryHint.className='muted';
+    deliveryInput.addEventListener('change',()=>{deliveryHint.textContent=deliveryInput.value?'موعد انتخاب‌شده: '+new Date(deliveryInput.value).toLocaleString('fa-IR'):'زمان تحویل پاک شد.';});
     const select=document.createElement('select');
     [['new','جدید'],['reviewing','در حال بررسی'],['in_progress','در حال انجام'],['completed','تکمیل‌شده'],['cancelled','لغوشده']].forEach(([value,label])=>{
       const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
@@ -305,6 +331,8 @@ async function loadOrders(options={}){
         customer.focus();
         return;
       }
+      const deliveryDueAt=deliveryInput.value?new Date(deliveryInput.value):null;
+      if(deliveryDueAt&&Number.isNaN(deliveryDueAt.getTime())){status('زمان تحویل معتبر نیست.',true);deliveryInput.focus();return;}
       const amount=Number(amountInput.value||0),paid=Number(paidInput.value||0);
       if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>amount){
         status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
@@ -321,14 +349,14 @@ async function loadOrders(options={}){
       },{onConflict:'order_id'});
       if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
-        status:select.value,customer_update:customer.value
+        status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null
       }).eq('id',order.id);
       save.disabled=false;
       if(updateError){status(updateError.message||'ذخیره وضعیت یا پیام مشتری انجام نشد.',true);return}
       updateQualityHint();
       status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
-    card.append(node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,save);
+    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,save);
     ordersNode.append(card);
   });
   if(!options.silent)status('تعداد سفارش‌ها: '+data.length);
