@@ -37,7 +37,9 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <p>واردشده با: <strong id="adminEmail"></strong></p>
     <button class="btn" id="logout" type="button">خروج</button>
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
+    <button class="btn" id="enableNotifications" type="button">فعال‌سازی اعلان مرورگر</button>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
+    <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
     <section class="panel"><h2 class="gold">صندوق پشتیبانی مشتریان</h2><div id="supportInbox" class="muted">در حال دریافت پیام‌ها...</div></section>
     <div id="orderAlerts" class="panel" hidden role="status" aria-live="polite" style="border-color:#e2bd68;color:#e2bd68;margin:12px 0"></div>
   </div>
@@ -58,12 +60,13 @@ const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 let knownOrderIds=null;
 let knownOverdueIds=null;
+let knownDueSoonIds=null;
 let orderPollTimer=null;
 function startOrderPolling(){
   if(orderPollTimer)clearInterval(orderPollTimer);
   orderPollTimer=setInterval(()=>{if(adminUser&&adminUser.app_metadata?.role==='admin'&&!document.hidden)loadOrders({silent:true});},30000);
 }
-function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;knownOverdueIds=null;}
+function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;knownOverdueIds=null;knownDueSoonIds=null;}
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
@@ -106,6 +109,39 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const top=[...serviceCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
   const note=node('p',top.length?'پرتقاضاترین خدمات: '+top.map(([name,total])=>name+' ('+total+')').join(' • '):'با ثبت سفارش‌ها، گزارش خدمات اینجا نمایش داده می‌شود.');
   note.className='stat-note';root.append(note);
+}
+function renderTeamPerformance(orders,managementById,completionTimeById=new Map()){
+  const root=document.getElementById('teamPerformance');
+  if(!root)return;
+  root.replaceChildren();
+  const teams=new Map();
+  const now=Date.now();
+  orders.forEach(order=>{
+    const key=managementById.get(order.id)?.assigned_team||'unassigned';
+    if(!teams.has(key))teams.set(key,{total:0,active:0,completed:0,overdue:0,durations:[]});
+    const row=teams.get(key);row.total++;
+    if(order.status==='completed')row.completed++;
+    else if(order.status!=='cancelled')row.active++;
+    if(order.status!=='completed'&&order.status!=='cancelled'&&order.delivery_due_at&&new Date(order.delivery_due_at).getTime()<now)row.overdue++;
+    const completedAt=completionTimeById.get(order.id);
+    if(order.status==='completed'&&completedAt){
+      const duration=new Date(completedAt).getTime()-new Date(order.created_at).getTime();
+      if(Number.isFinite(duration)&&duration>=0)row.durations.push(duration);
+    }
+  });
+  if(!teams.size){root.append(node('p','هنوز داده‌ای برای گزارش عملکرد تیم‌ها وجود ندارد.'));return;}
+  const fmtDuration=ms=>{
+    const hours=Math.round(ms/3600000);
+    if(hours<24)return hours.toLocaleString('fa-IR')+' ساعت';
+    const days=Math.floor(hours/24),remaining=hours%24;
+    return days.toLocaleString('fa-IR')+' روز و '+remaining.toLocaleString('fa-IR')+' ساعت';
+  };
+  [...teams.entries()].sort((a,b)=>b[1].total-a[1].total).forEach(([key,row])=>{
+    const card=document.createElement('div');card.className='stat';
+    const avg=row.durations.length?fmtDuration(row.durations.reduce((a,b)=>a+b,0)/row.durations.length):'داده کافی نیست';
+    card.append(node('strong',teamLabels[key]||key),node('span','کل سفارش‌ها: '+row.total+' | فعال: '+row.active+' | تکمیل‌شده: '+row.completed+' | عقب‌افتاده: '+row.overdue+' | میانگین زمان تکمیل: '+avg));
+    root.append(card);
+  });
 }
 async function checkAdmin(session){
   adminUser=session?.user||null;
@@ -209,6 +245,7 @@ async function loadOrders(options={}){
   const overdue=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()<now);
   const dueSoon=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()>=now&&new Date(o.delivery_due_at).getTime()<=now+24*60*60*1000);
   const overdueIds=new Set(overdue.map(o=>o.id));
+  const dueSoonIds=new Set(dueSoon.map(o=>o.id));
   const alertBox=document.getElementById('orderAlerts');
   const alertParts=[];
   if(knownOrderIds!==null){
@@ -219,6 +256,8 @@ async function loadOrders(options={}){
     }
     const newlyOverdue=overdue.filter(o=>!knownOverdueIds?.has(o.id));
     if(newlyOverdue.length&&'Notification' in window&&Notification.permission==='granted')new Notification('هشدار موعد تحویل',{body:newlyOverdue.map(o=>'سفارش #'+o.order_number+' عقب افتاده است').join('، ')});
+    const newlyDueSoon=dueSoon.filter(o=>!knownDueSoonIds?.has(o.id));
+    if(newlyDueSoon.length&&'Notification' in window&&Notification.permission==='granted')new Notification('یادآوری موعد تحویل',{body:newlyDueSoon.map(o=>'سفارش #'+o.order_number+' تا ۲۴ ساعت آینده موعد دارد').join('، ')});
   }
   if(overdue.length)alertParts.push('⚠️ '+overdue.length+' سفارش از موعد تحویل گذشته است: '+overdue.map(o=>'#'+o.order_number).join('، '));
   if(dueSoon.length)alertParts.push('⏰ '+dueSoon.length+' سفارش موعد تحویل در ۲۴ ساعت آینده دارد.');
@@ -226,6 +265,7 @@ async function loadOrders(options={}){
   alertBox.textContent=alertParts.join(' | ');
   knownOrderIds=currentIds;
   knownOverdueIds=overdueIds;
+  knownDueSoonIds=dueSoonIds;
   ordersNode.replaceChildren();
   if(!data.length){renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
@@ -234,7 +274,11 @@ async function loadOrders(options={}){
   if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
   const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
+  const {data:completionRows}=await client.from('order_status_history').select('order_id,changed_at').eq('new_status','completed').order('changed_at',{ascending:true});
+  const completionTimeById=new Map();
+  (completionRows||[]).forEach(row=>{if(!completionTimeById.has(row.order_id))completionTimeById.set(row.order_id,row.changed_at);});
   renderStats(data,managementById,financeById);
+  renderTeamPerformance(data,managementById,completionTimeById);
   data.sort((a,b)=>{
     const pa=priorityInfo(a,managementById.get(a.id)||{}).score;
     const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
@@ -373,6 +417,11 @@ document.getElementById('logout').addEventListener('click',async()=>{
   await client.auth.signOut();await checkAdmin(null);
 });
 document.getElementById('refresh').addEventListener('click',loadOrders);
+document.getElementById('enableNotifications').addEventListener('click',async()=>{
+  if(!('Notification' in window)){status('این مرورگر از اعلان‌های دسکتاپ پشتیبانی نمی‌کند.',true);return;}
+  const permission=await Notification.requestPermission();
+  status(permission==='granted'?'✓ اعلان‌های مرورگر فعال شد. تا وقتی پنل باز باشد، یادآوری موعدها نمایش داده می‌شود.': 'اجازه اعلان داده نشد؛ هشدارها همچنان داخل پنل نمایش داده می‌شوند.',permission!=='granted');
+});
 client.auth.getSession().then(({data})=>checkAdmin(data.session));
 client.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>checkAdmin(session))});
 </script>
