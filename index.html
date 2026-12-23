@@ -383,7 +383,7 @@ async function loadMyOrders(options={}) {
   if(!options.silent)myOrders.replaceChildren(safeText('p','در حال دریافت سفارش‌ها...','account-hint'));
   const { data, error } = await supabaseClient
     .from('orders')
-    .select('id,order_number,service_type,details,status,customer_update,created_at')
+    .select('id,order_number,service_type,details,status,customer_update,created_at,delivery_due_at')
     .eq('user_id', currentUser.id)
     .order('created_at',{ascending:false});
   if (error) {
@@ -391,7 +391,7 @@ async function loadMyOrders(options={}) {
     return;
   }
   const previous=knownCustomerOrders;
-  const current=new Map((data||[]).map(order=>[order.id,{status:order.status,customer_update:order.customer_update||'',order_number:order.order_number,service_type:order.service_type}]));
+  const current=new Map((data||[]).map(order=>[order.id,{status:order.status,customer_update:order.customer_update||'',delivery_due_at:order.delivery_due_at||null,order_number:order.order_number,service_type:order.service_type}]));
   const alerts=[];
   if(previous){
     (data||[]).forEach(order=>{
@@ -399,6 +399,7 @@ async function loadMyOrders(options={}) {
       if(!old){alerts.push('سفارش جدید شما با شماره '+order.order_number+' ثبت شد.');return;}
       if(old.status!==order.status)alerts.push('وضعیت سفارش شماره '+order.order_number+' تغییر کرد: '+({new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'}[order.status]||order.status));
       if(old.customer_update!==(order.customer_update||'') && order.customer_update)alerts.push('پیام جدید مدیریت برای سفارش شماره '+order.order_number+': '+order.customer_update);
+      if(old.delivery_due_at!==(order.delivery_due_at||null)&&order.delivery_due_at)alerts.push('زمان تحویل سفارش شماره '+order.order_number+' تعیین یا تغییر کرد: '+new Date(order.delivery_due_at).toLocaleString('fa-IR'));
     });
   }
   knownCustomerOrders=current;
@@ -425,6 +426,7 @@ async function loadMyOrders(options={}) {
       safeText('strong','سفارش شماره '+order.order_number),
       safeText('p','خدمت: '+order.service_type),
       safeText('p','وضعیت: '+({new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'}[order.status] || order.status)),
+      safeText('p',order.delivery_due_at?'زمان تحویل وعده‌داده‌شده: '+new Date(order.delivery_due_at).toLocaleString('fa-IR'):'زمان تحویل هنوز از سوی مدیریت تعیین نشده است.'),
       ...(order.customer_update ? [safeText('p','پیام مدیریت: '+order.customer_update)] : []),
       safeText('small',new Date(order.created_at).toLocaleString('fa-IR'))
     );
