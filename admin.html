@@ -153,18 +153,31 @@ async function loadSupportInbox(){
  root.textContent='در حال دریافت پیام‌ها...';
  const {data:tickets,error}=await client.from('support_tickets').select('id,user_id,order_id,subject,status,created_at').order('updated_at',{ascending:false}).limit(50);
  if(error){root.textContent='دریافت تیکت‌ها ناموفق بود: '+error.message;return;}
+ const ticketIds=(tickets||[]).map(x=>x.id);
+ const {data:allMessages}=ticketIds.length?await client.from('support_messages').select('id,ticket_id,sender_role').in('ticket_id',ticketIds):{data:[]};
+ const {data:readRows}=ticketIds.length?await client.from('support_message_reads').select('message_id').eq('reader_id',adminUser.id):{data:[]};
+ const readSet=new Set((readRows||[]).map(x=>String(x.message_id)));
+ const unreadTotal=(allMessages||[]).filter(m=>m.sender_role==='customer'&&!readSet.has(String(m.id))).length;
+ const title=root.parentElement.querySelector('h2');
+ if(title)title.textContent='صندوق پشتیبانی مشتریان'+(unreadTotal?' — '+unreadTotal+' پیام خوانده‌نشده':' — بدون پیام خوانده‌نشده');
  root.replaceChildren();
  if(!tickets||!tickets.length){root.textContent='هنوز درخواست پشتیبانی ثبت نشده است.';return;}
  for(const ticket of tickets){
   const card=document.createElement('article');card.className='order';
-  card.append(node('h3',ticket.subject),node('p','شناسه مشتری: '+ticket.user_id)); 
+  const ticketUnread=(allMessages||[]).filter(m=>m.ticket_id===ticket.id&&m.sender_role==='customer'&&!readSet.has(String(m.id)));
+  card.append(node('h3',ticket.subject+(ticketUnread.length?' • '+ticketUnread.length+' پیام جدید':'')),node('p','شناسه مشتری: '+ticket.user_id));
+  if(ticketUnread.length){
+   const mark=node('button','علامت‌گذاری پیام‌ها به‌عنوان خوانده‌شده');mark.className='btn';mark.type='button';
+   mark.addEventListener('click',async()=>{mark.disabled=true;const rows=ticketUnread.map(m=>({message_id:m.id,reader_id:adminUser.id}));const {error}=await client.from('support_message_reads').upsert(rows,{onConflict:'message_id,reader_id',ignoreDuplicates:true});if(error){status('ثبت وضعیت خواندن پیام‌ها ناموفق بود: '+error.message,true);mark.disabled=false;return;}await loadSupportInbox();});
+   card.append(mark);
+  } 
   const state=document.createElement('p');state.textContent='وضعیت: '+({open:'باز',answered:'پاسخ داده‌شده',closed:'بسته'}[ticket.status]||ticket.status);card.append(state);
   const {data:msgs,error:msgError}=await client.from('support_messages').select('sender_role,body,created_at').eq('ticket_id',ticket.id).order('created_at',{ascending:true});
   if(msgError){card.append(node('p','خطا در دریافت گفتگو: '+msgError.message));}
   else (msgs||[]).forEach(m=>{const p=node('p',(m.sender_role==='admin'?'مدیریت: ':'مشتری: ')+m.body+' — '+new Date(m.created_at).toLocaleString('fa-IR'));p.style.cssText='white-space:pre-wrap;padding:8px;background:#0d0d0d;border-radius:6px';card.append(p);});
   const reply=document.createElement('textarea');reply.placeholder='پاسخ مدیریت به مشتری';
   const send=document.createElement('button');send.className='btn';send.type='button';send.textContent='ارسال پاسخ';
-  send.addEventListener('click',async()=>{const body=reply.value.trim();if(!body)return;send.disabled=true;const {error}=await client.from('support_messages').insert({ticket_id:ticket.id,sender_id:adminUser.id,sender_role:'admin',body});send.disabled=false;if(error){status('ارسال پاسخ ناموفق بود: '+error.message,true);return;}status('پاسخ پشتیبانی ارسال شد.');await loadSupportInbox();});
+  send.addEventListener('click',async()=>{const body=reply.value.trim();if(!body)return;send.disabled=true;const {error}=await client.from('support_messages').insert({ticket_id:ticket.id,sender_id:adminUser.id,sender_role:'admin',body});send.disabled=false;if(error){status('ارسال پاسخ ناموفق بود: '+error.message,true);return;}reply.value='';status('پاسخ پشتیبانی ارسال شد.');await loadSupportInbox();});
   const close=document.createElement('button');close.className='btn';close.type='button';close.textContent=ticket.status==='closed'?'تیکت بسته است':'بستن درخواست';
   close.disabled=ticket.status==='closed';
   close.addEventListener('click',async()=>{const {error}=await client.from('support_tickets').update({status:'closed'}).eq('id',ticket.id);if(error){status('بستن درخواست ناموفق بود: '+error.message,true);return;}await loadSupportInbox();});
