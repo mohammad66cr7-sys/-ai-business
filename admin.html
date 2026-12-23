@@ -37,11 +37,9 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <p>واردشده با: <strong id="adminEmail"></strong></p>
     <button class="btn" id="logout" type="button">خروج</button>
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
-    <button class="btn" id="enableNotifications" type="button">فعال‌سازی اعلان مرورگر</button>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
     <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
     <section class="panel"><h2 class="gold">صندوق پشتیبانی مشتریان</h2><div id="supportInbox" class="muted">در حال دریافت پیام‌ها...</div></section>
-    <div id="orderAlerts" class="panel" hidden role="status" aria-live="polite" style="border-color:#e2bd68;color:#e2bd68;margin:12px 0"></div>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 </div>
@@ -59,14 +57,12 @@ const loginBox=document.getElementById('loginBox');
 const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 let knownOrderIds=null;
-let knownOverdueIds=null;
-let knownDueSoonIds=null;
 let orderPollTimer=null;
 function startOrderPolling(){
   if(orderPollTimer)clearInterval(orderPollTimer);
   orderPollTimer=setInterval(()=>{if(adminUser&&adminUser.app_metadata?.role==='admin'&&!document.hidden)loadOrders({silent:true});},30000);
 }
-function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;knownOverdueIds=null;knownDueSoonIds=null;}
+function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;}
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
@@ -77,10 +73,6 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
   const remaining=totalAmount-totalPaid;
-  const now=Date.now();
-  const activeOrders=orders.filter(o=>!['completed','cancelled'].includes(o.status));
-  const overdueCount=activeOrders.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()<now).length;
-  const dueSoonCount=activeOrders.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()>=now&&new Date(o.delivery_due_at).getTime()<=now+24*60*60*1000).length;
   const unpaidCount=orders.filter(o=>{
     const f=financeById.get(o.id)||{};
     return Number(f.amount_toman||0)>Number(f.paid_toman||0);
@@ -97,8 +89,6 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
     ['مبلغ دریافت‌شده',toman(totalPaid)],
     ['مانده قابل‌دریافت',toman(remaining)],
     ['سفارش‌های دارای مانده',unpaidCount],
-    ['تحویل عقب‌افتاده',overdueCount],
-    ['موعد تحویل تا ۲۴ ساعت آینده',dueSoonCount]
   ];
   stats.forEach(([label,value])=>{
     const item=document.createElement('div');item.className='stat';
@@ -240,32 +230,7 @@ async function loadOrders(options={}){
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   const currentIds=new Set((data||[]).map(o=>o.id));
-  const now=Date.now();
-  const active=data.filter(o=>!['completed','cancelled'].includes(o.status));
-  const overdue=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()<now);
-  const dueSoon=active.filter(o=>o.delivery_due_at&&new Date(o.delivery_due_at).getTime()>=now&&new Date(o.delivery_due_at).getTime()<=now+24*60*60*1000);
-  const overdueIds=new Set(overdue.map(o=>o.id));
-  const dueSoonIds=new Set(dueSoon.map(o=>o.id));
-  const alertBox=document.getElementById('orderAlerts');
-  const alertParts=[];
-  if(knownOrderIds!==null){
-    const added=data.filter(o=>!knownOrderIds.has(o.id));
-    if(added.length){
-      alertParts.push('🔔 '+added.length+' سفارش جدید ثبت شد: '+added.map(o=>'#'+o.order_number+' — '+o.service_type).join(' | '));
-      if('Notification' in window && Notification.permission==='granted')new Notification('سفارش جدید در AI BUSINESS',{body:added.map(o=>'#'+o.order_number+' — '+o.service_type).join('، ')});
-    }
-    const newlyOverdue=overdue.filter(o=>!knownOverdueIds?.has(o.id));
-    if(newlyOverdue.length&&'Notification' in window&&Notification.permission==='granted')new Notification('هشدار موعد تحویل',{body:newlyOverdue.map(o=>'سفارش #'+o.order_number+' عقب افتاده است').join('، ')});
-    const newlyDueSoon=dueSoon.filter(o=>!knownDueSoonIds?.has(o.id));
-    if(newlyDueSoon.length&&'Notification' in window&&Notification.permission==='granted')new Notification('یادآوری موعد تحویل',{body:newlyDueSoon.map(o=>'سفارش #'+o.order_number+' تا ۲۴ ساعت آینده موعد دارد').join('، ')});
-  }
-  if(overdue.length)alertParts.push('⚠️ '+overdue.length+' سفارش از موعد تحویل گذشته است: '+overdue.map(o=>'#'+o.order_number).join('، '));
-  if(dueSoon.length)alertParts.push('⏰ '+dueSoon.length+' سفارش موعد تحویل در ۲۴ ساعت آینده دارد.');
-  alertBox.hidden=!alertParts.length;
-  alertBox.textContent=alertParts.join(' | ');
   knownOrderIds=currentIds;
-  knownOverdueIds=overdueIds;
-  knownDueSoonIds=dueSoonIds;
   ordersNode.replaceChildren();
   if(!data.length){renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
@@ -417,11 +382,6 @@ document.getElementById('logout').addEventListener('click',async()=>{
   await client.auth.signOut();await checkAdmin(null);
 });
 document.getElementById('refresh').addEventListener('click',loadOrders);
-document.getElementById('enableNotifications').addEventListener('click',async()=>{
-  if(!('Notification' in window)){status('این مرورگر از اعلان‌های دسکتاپ پشتیبانی نمی‌کند.',true);return;}
-  const permission=await Notification.requestPermission();
-  status(permission==='granted'?'✓ اعلان‌های مرورگر فعال شد. تا وقتی پنل باز باشد، یادآوری موعدها نمایش داده می‌شود.': 'اجازه اعلان داده نشد؛ هشدارها همچنان داخل پنل نمایش داده می‌شوند.',permission!=='granted');
-});
 client.auth.getSession().then(({data})=>checkAdmin(data.session));
 client.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>checkAdmin(session))});
 </script>
