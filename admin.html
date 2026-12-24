@@ -524,7 +524,7 @@ async function loadOrders(options={}){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   if(!options.silent)status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
-    .select('id,user_id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at')
+    .select('id,user_id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at,quote_amount_toman,quote_delivery_days,quote_scope,quote_status')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   const currentIds=new Set((data||[]).map(o=>o.id));
@@ -577,6 +577,20 @@ async function loadOrders(options={}){
       const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
     });
     select.value=order.status;
+    const quoteHeading=node('h4','پیشنهاد قیمت (قبل از شروع، مشتری باید تأیید کند)');
+    quoteHeading.style.cssText='color:#e2bd68;margin:14px 0 6px';
+    const quoteAmountLabel=node('label','قیمت پیشنهادی به تومان');
+    const quoteAmount=document.createElement('input');quoteAmount.type='text';quoteAmount.inputMode='numeric';quoteAmount.value=order.quote_amount_toman==null?'':String(order.quote_amount_toman);quoteAmount.placeholder='پس از بررسی مبلغ را وارد کنید';
+    const quoteDaysLabel=node('label','زمان اجرای پیشنهادی (روز)');
+    const quoteDays=document.createElement('input');quoteDays.type='number';quoteDays.min='1';quoteDays.step='1';quoteDays.value=order.quote_delivery_days==null?'':String(order.quote_delivery_days);
+    const quoteScopeLabel=node('label','محدوده دقیق کار و خروجی‌ها');
+    const quoteScope=document.createElement('textarea');quoteScope.maxLength=3000;quoteScope.value=order.quote_scope||'';quoteScope.placeholder='مواردی که تحویل می‌شود، تعداد خروجی‌ها و موارد خارج از محدوده را روشن بنویسید.';
+    const quoteStatus=document.createElement('select');
+    [['not_offered','هنوز پیشنهادی ارسال نشده'],['offered','ارسال پیشنهاد به مشتری']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;quoteStatus.append(o)});
+    quoteStatus.value=order.quote_status==='offered'?'offered':'not_offered';
+    const quoteHint=node('p',order.quote_status==='accepted'?'مشتری پیشنهاد را تأیید کرده است.':order.quote_status==='declined'?'مشتری پیشنهاد را رد کرده است.':order.quote_status==='offered'?'منتظر پاسخ مشتری هستیم.':'قیمت و محدوده را تکمیل و سپس پیشنهاد را ارسال کنید.');
+    quoteHint.className='muted';
+    if(order.quote_status==='accepted'||order.quote_status==='declined')quoteStatus.disabled=true;
     const team=document.createElement('select');
     [['unassigned','بدون تخصیص'],['design','تیم طراحی'],['content','تیم محتوا'],['video','تیم ویدئو'],['web','تیم وب'],['marketing','تیم بازاریابی'],['automation','تیم اتوماسیون'],['review','کنترل کیفیت']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;team.append(o)});
     const suggestedTeam=suggestTeam(order.service_type,order.details);
@@ -658,6 +672,11 @@ async function loadOrders(options={}){
         quality.focus();
         return;
       }
+      if(select.value==='in_progress' && order.quote_status!=='accepted'){
+        status('شروع اجرا مجاز نیست؛ ابتدا پیشنهاد قیمت باید توسط مشتری تأیید شود.',true);
+        quoteHint.textContent='برای شروع اجرا، تأیید مشتری لازم است.';
+        quoteAmount.focus();return;
+      }
       if(select.value==='in_progress' && team.value==='unassigned'){
         status('برای شروع انجام سفارش، ابتدا یک تیم مسئول تعیین کنید.',true);
         team.focus();
@@ -671,6 +690,14 @@ async function loadOrders(options={}){
       }
       const deliveryDueAt=deliveryInput.value?new Date(deliveryInput.value):null;
       if(deliveryDueAt&&Number.isNaN(deliveryDueAt.getTime())){status('زمان تحویل معتبر نیست.',true);deliveryInput.focus();return;}
+      const quoteValue=quoteAmount.value.trim()===''?null:parseMoneyInput(quoteAmount.value);
+      const quoteDayValue=quoteDays.value.trim()===''?null:Number(quoteDays.value);
+      if(quoteStatus.value==='offered'&&(!Number.isSafeInteger(quoteValue)||quoteValue<0||!Number.isInteger(quoteDayValue)||quoteDayValue<1||!quoteScope.value.trim())){
+        status('برای ارسال پیشنهاد، مبلغ، زمان حداقل یک روز و محدوده دقیق کار را کامل کنید.',true);quoteScope.focus();return;
+      }
+      if(quoteStatus.value==='offered'&&order.quote_status==='accepted'){
+        status('پیشنهاد تأییدشده قابل بازنویسی نیست؛ ابتدا با مشتری از طریق پشتیبانی هماهنگ کنید.',true);return;
+      }
       const amount=parseMoneyInput(amountInput.value),paid=parseMoneyInput(paidInput.value);
       if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>amount){
         status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
@@ -689,14 +716,16 @@ async function loadOrders(options={}){
       });
       if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
-        status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null
+        status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null,
+        quote_amount_toman:quoteValue,quote_delivery_days:quoteDayValue,quote_scope:quoteScope.value.trim(),
+        quote_status:quoteStatus.value
       }).eq('id',order.id);
       save.disabled=false;
       if(updateError){status(updateError.message||'ذخیره وضعیت یا پیام مشتری انجام نشد.',true);return}
       updateQualityHint();
       status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
-    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,customerMessageHint,save);
+    card.append(deliveryLabel,deliveryInput,deliveryHint,quoteHeading,quoteAmountLabel,quoteAmount,quoteDaysLabel,quoteDays,quoteScopeLabel,quoteScope,quoteStatus,quoteHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,customerMessageHint,save);
     const detail=document.createElement('details');detail.style.cssText='margin-top:14px;padding:12px;background:#0c0c0c;border:1px solid #ffffff20;border-radius:8px';
     const detailTitle=node('summary','جزئیات کامل سفارش، تاریخچه و هزینه‌ها');detailTitle.style.cursor='pointer';detailTitle.style.color='#e2bd68';detail.append(detailTitle);
     detail.addEventListener('toggle',async()=>{
