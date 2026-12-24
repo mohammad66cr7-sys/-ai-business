@@ -321,6 +321,27 @@ async function loadOrders(options={}){
     const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=management.internal_notes||'';
     const customerLabel=node('label','پیام قابل‌نمایش برای مشتری');
     const customer=document.createElement('textarea');customer.maxLength=2000;customer.value=order.customer_update||'';
+    const customerMessageHint=node('p','با تغییر وضعیت، متن پیشنهادی آماده می‌شود؛ پیام فقط پس از بررسی و ذخیره توسط مدیر برای مشتری نمایش داده خواهد شد.');
+    customerMessageHint.className='muted';
+    const customerMessageTemplates={
+      new:'سفارش شما با موفقیت ثبت شد. جزئیات سفارش دریافت شد و در صف بررسی قرار دارد.',
+      reviewing:'سفارش شما در حال بررسی است. پس از مشخص‌شدن جزئیات، روند انجام اطلاع‌رسانی خواهد شد.',
+      in_progress:'سفارش شما به تیم مربوطه ارجاع شده و فرایند انجام آن آغاز شده است.',
+      completed:'سفارش شما تکمیل شد. از اعتماد شما سپاسگزاریم.',
+      cancelled:'وضعیت سفارش شما به لغوشده تغییر کرد. برای پیگیری بیشتر می‌توانید از بخش پشتیبانی پیام بفرستید.'
+    };
+    let lastSuggestedCustomerMessage='';
+    select.addEventListener('change',()=>{
+      const suggested=customerMessageTemplates[select.value]||'';
+      if(!suggested)return;
+      if(!customer.value.trim()||customer.value===lastSuggestedCustomerMessage){
+        customer.value=suggested;
+        lastSuggestedCustomerMessage=suggested;
+        customerMessageHint.textContent='پیشنهاد پیام آماده شد؛ می‌توانید قبل از ذخیره آن را ویرایش کنید.';
+      }else{
+        customerMessageHint.textContent='پیام قبلی حفظ شد. برای جلوگیری از جایگزینی متن شما، پیام پیشنهادی به‌صورت خودکار جایگزین نشد.';
+      }
+    });
     const save=document.createElement('button');save.className='btn';save.textContent='ذخیره تغییرات سفارش';
     save.addEventListener('click',async()=>{
       if(select.value==='completed' && quality.value!=='approved'){
@@ -365,7 +386,7 @@ async function loadOrders(options={}){
       updateQualityHint();
       status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
-    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,save);
+    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,customerMessageHint,save);
     ordersNode.append(card);
   });
   if(!options.silent)status('تعداد سفارش‌ها: '+data.length);
