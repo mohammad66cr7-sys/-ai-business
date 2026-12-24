@@ -551,7 +551,7 @@ async function loadOrders(options={}){
   if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);if(window.Chart)renderAnalytics([],new Map());await loadSupportInbox();await updateProfitSummary();await loadCRM();await loadRatings();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
-  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status,discount_toman');
+  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status,discount_toman,applied_discount_code');
   if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
   const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
@@ -720,10 +720,11 @@ async function loadOrders(options={}){
         order_id:order.id,amount_toman:amount,paid_toman:paid,discount_toman:discount
       },{onConflict:'order_id'});
       if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
-      if(coupon && coupon.code!==String(order.discount_code||'').trim().toUpperCase()){
-        const {error:useError}=await client.from('discount_codes').update({uses_count:Number(coupon.uses_count)+1}).eq('id',coupon.id);
-        if(useError){save.disabled=false;status('ثبت استفاده از کد تخفیف ناموفق بود: '+useError.message,true);return;}
-      }
+      const {error:couponUsageError}=await client.rpc('admin_record_discount_use',{
+        p_order_id:order.id,
+        p_code:submittedCode||null
+      });
+      if(couponUsageError){save.disabled=false;status('ثبت کد تخفیف انجام نشد: '+couponUsageError.message,true);return;}
       const {error:updateError}=await client.from('orders').update({
         status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null
       }).eq('id',order.id);
