@@ -272,10 +272,11 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const count=fn=>orders.filter(fn).length;
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
-  const remaining=totalAmount-totalPaid;
+  const totalDiscount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).discount_toman||0),0);
+  const remaining=Math.max(0,totalAmount-totalDiscount-totalPaid);
   const unpaidCount=orders.filter(o=>{
     const f=financeById.get(o.id)||{};
-    return Number(f.amount_toman||0)>Number(f.paid_toman||0);
+    return Math.max(0,Number(f.amount_toman||0)-Number(f.discount_toman||0))>Number(f.paid_toman||0);
   }).length;
   const toman=value=>Number(value||0).toLocaleString('fa-IR')+' تومان';
   const stats=[
@@ -317,7 +318,8 @@ function renderAnalytics(orders,financeById){
   const monthlyCounts=monthlyKeys.map(key=>orders.filter(o=>String(o.created_at||'').slice(0,7)===key).length);
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
-  const totalRemaining=Math.max(0,totalAmount-totalPaid);
+  const totalDiscount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).discount_toman||0),0);
+  const totalRemaining=Math.max(0,totalAmount-totalDiscount-totalPaid);
   Object.values(analyticsCharts).forEach(chart=>chart?.destroy());
   analyticsCharts.status=new Chart(document.getElementById('statusChart'),{
     type:'doughnut',
@@ -461,6 +463,11 @@ async function loadSupportInbox(){
  }
 }
 
+function getPaymentState(finance={}){
+  const amount=Number(finance.amount_toman||0),discount=Number(finance.discount_toman||0),paid=Number(finance.paid_toman||0);
+  const due=Math.max(0,amount-discount);
+  return paid>=due?'paid':paid>0?'partial':'unpaid';
+}
 function getFilteredOrders(data,managementById,financeById){
   const search=(document.getElementById('orderSearch')?.value||'').trim().toLocaleLowerCase();
   const statusFilter=document.getElementById('orderStatusFilter')?.value||'all';
@@ -475,7 +482,7 @@ function getFilteredOrders(data,managementById,financeById){
     if(statusFilter!=='all'&&order.status!==statusFilter)return false;
     if(teamFilter!=='all'&&(management.assigned_team||'unassigned')!==teamFilter)return false;
     const amount=Number(finance.amount_toman||0),paid=Number(finance.paid_toman||0);
-    const paymentState=amount<=paid&&amount>0?'paid':paid>0?'partial':'unpaid';
+    const paymentState=getPaymentState(finance);
     if(paymentFilter!=='all'&&paymentState!==paymentFilter)return false;
     return true;
   });
@@ -507,7 +514,7 @@ function exportFilteredOrders(){
     const management=lastManagementById.get(order.id)||{};
     const finance=lastFinanceById.get(order.id)||{};
     const amount=Number(finance.amount_toman||0),paid=Number(finance.paid_toman||0);
-    const paymentState=amount<=paid&&amount>0?'paid':paid>0?'partial':'unpaid';
+    const paymentState=getPaymentState(finance);
     return {
       'شماره سفارش':order.order_number,
       'نام مشتری':order.customer_name,
@@ -638,12 +645,15 @@ async function loadOrders(options={}){
     const paymentState=node('p','');
     paymentState.className='muted';
     function updatePaymentState(){
-      const a=parseMoneyInput(amountInput.value),p=parseMoneyInput(paidInput.value);
-      paymentState.textContent=p===0?'وضعیت پرداخت: پرداخت‌نشده':p<a?'وضعیت پرداخت: پرداخت جزئی':p===a?'وضعیت پرداخت: تسویه‌شده':'مبلغ دریافتی نباید بیشتر از مبلغ کل باشد.';
-      paymentState.style.color=p>a?'#ff9b9b':'#e2bd68';
+      const a=parseMoneyInput(amountInput.value),p=parseMoneyInput(paidInput.value),d=parseMoneyInput(discountInput.value);
+      const due=Math.max(0,a-d);
+      const invalid=!Number.isSafeInteger(a)||!Number.isSafeInteger(p)||!Number.isSafeInteger(d)||a<0||p<0||d<0||d>a||p>due;
+      paymentState.textContent=invalid?'مبلغ‌ها نامعتبرند؛ تخفیف نباید از مبلغ کل و دریافتی نباید از مبلغ پس از تخفیف بیشتر باشد.':p>=due?'وضعیت پرداخت: تسویه‌شده':p===0?'وضعیت پرداخت: پرداخت‌نشده':'وضعیت پرداخت: پرداخت جزئی';
+      paymentState.style.color=invalid?'#ff9b9b':'#e2bd68';
     }
     amountInput.addEventListener('input',updatePaymentState);
     paidInput.addEventListener('input',updatePaymentState);
+    discountInput.addEventListener('input',updatePaymentState);
     updatePaymentState();
     const internalLabel=node('label','یادداشت داخلی مدیر (فقط مدیر می‌بیند)');
     const internal=document.createElement('textarea');internal.maxLength=5000;internal.value=management.internal_notes||'';
