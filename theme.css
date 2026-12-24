@@ -311,3 +311,119 @@ footer:before{
 @media(hover:none){
   #services .card:hover{transform:none!important}
 }
+
+
+/* ===== Phase 3: unmistakable navy & silver art direction ===== */
+:root{
+ --navy-950:#050d19;--navy-900:#09182a;--navy-800:#102943;
+ --silver:#dce6f2;--line:rgba(195,213,235,.2);
+ --muted:#a9bbcf;--shadow:0 24px 70px rgba(0,0,0,.38);
+}
+html{background:#050d19!important}
+body{
+ background:
+  radial-gradient(ellipse at 50% -12%,rgba(93,126,166,.24),transparent 42rem),
+  linear-gradient(180deg,#071426 0%,#091a2d 44%,#050d19 100%)!important;
+ color:#edf3fa!important;
+}
+body:before{
+ opacity:.22!important;
+ background-size:34px 34px!important;
+ mask-image:linear-gradient(to bottom,black 0%,rgba(0,0,0,.55) 55%,transparent 100%)!important;
+}
+header{
+ background:rgba(4,13,25,.94)!important;
+ border-bottom:1px solid rgba(205,222,242,.23)!important;
+}
+header .nav{min-height:88px!important}
+.logo{font-size:25px!important;letter-spacing:2px!important}
+.logo img{width:50px!important;height:50px!important}
+nav a{font-size:13px!important;color:#d9e4f0!important}
+.hero{
+ min-height:760px!important;
+ background-image:
+  linear-gradient(90deg,rgba(3,10,20,.97) 0%,rgba(4,14,27,.84) 38%,rgba(4,14,27,.25) 100%),
+  linear-gradient(0deg,#071426 0%,transparent 38%),
+  var(--hero-image)!important;
+ border-bottom:1px solid rgba(196,214,236,.2)!important;
+}
+.hero-content{max-width:850px!important;padding-block:145px!important}
+.hero .tag{font-size:12px!important;padding:9px 18px!important;letter-spacing:2.4px!important}
+.hero h1{font-size:clamp(48px,7vw,88px)!important;line-height:1.32!important;margin:30px 0 24px!important}
+.hero p{font-size:clamp(16px,1.7vw,20px)!important;max-width:680px!important;color:#e0e8f2!important}
+.hero .btn{margin-top:34px!important;padding:16px 38px!important;font-size:15px!important}
+section:not(.hero){padding-block:112px!important}
+.section-title{margin-bottom:58px!important}
+.section-title h2{font-size:clamp(30px,4vw,42px)!important;letter-spacing:-.8px!important}
+.section-title p{font-size:15px!important;color:#aebfd2!important}
+.line{width:120px!important;height:3px!important;margin:20px auto!important;background:linear-gradient(90deg,transparent,#e5edf7,transparent)!important}
+#services .grid,#benefits .grid,#portfolio .grid,#pricing .grid{gap:26px!important}
+#services .card,#benefits .benefit,#portfolio .portfolio-card,#pricing .pricing{
+ border:1px solid rgba(194,214,237,.24)!important;
+ border-radius:21px!important;
+ background:linear-gradient(145deg,rgba(24,49,77,.96),rgba(7,20,36,.98))!important;
+ box-shadow:0 18px 48px rgba(0,0,0,.27),inset 0 1px rgba(255,255,255,.055)!important;
+}
+#services .card{min-height:245px!important}
+#services .card-body{padding:34px!important}
+#services .icon{
+ width:64px!important;height:64px!important;border-radius:18px!important;
+ font-size:32px!important;margin-bottom:24px!important;
+ background:linear-gradient(145deg,rgba(219,231,245,.18),rgba(84,113,148,.1))!important;
+ border:1px solid rgba(215,229,245,.32)!important;
+}
+#services .card h3,#benefits h3,#portfolio h3,#pricing h3{font-size:19px!important;color:#e7eef7!important}
+#services .card p,#benefits p,#portfolio p{font-size:14px!important;line-height:2.15!important;color:#b9c9da!important}
+#benefits .benefit{padding:34px!important;min-height:220px!important}
+#benefits .benefit .icon{font-size:34px!important}
+#portfolio.about{
+ background:linear-gradient(180deg,rgba(19,43,69,.82),rgba(5,14,26,.96))!important;
+ border-block:1px solid rgba(194,214,237,.18)!important;
+}
+#portfolio .portfolio-card{overflow:hidden!important}
+#portfolio .portfolio-card img{
+ height:275px!important;object-fit:cover!important;
+ border-bottom:1px solid rgba(194,214,237,.18)!important;
+ filter:saturate(.9) contrast(1.08)!important;
+}
+#portfolio .portfolio-card .card-body{padding:25px!important}
+#about .about-grid{gap:65px!important}
+#about .about-grid img{height:440px!important;border-radius:22px!important}
+#about .about-grid h2{font-size:clamp(32px,4vw,46px)!important}
+#about .about-grid p{font-size:16px!important;line-height:2.2!important}
+#process.about{background:linear-gradient(135deg,#0d2138,#071426)!important}
+#process .step{padding:32px 20px!important;min-height:190px!important}
+#process .number{font-size:42px!important;color:#e2ebf5!important}
+#pricing .pricing{padding:34px!important;min-height:300px!important}
+#pricing .pricing.featured{
+ background:linear-gradient(145deg,rgba(39,66,96,.98),rgba(9,24,42,.98))!important;
+ border:1px solid rgba(229,239,250,.62)!important;
+ box-shadow:0 0 0 1px rgba(229,239,250,.12),0 25px 65px rgba(0,0,0,.4)!important;
+}
+#pricing .price{font-size:30px!important;color:#f4f7fb!important}
+#faq .faq-item{padding:5px 24px!important}
+#contact form{padding:38px!important;border-radius:22px!important}
+footer{padding-block:55px!important;background:#030a13!important}
+@media(max-width:800px){
+ .hero{min-height:640px!important}
+ section:not(.hero){padding-block:82px!important}
+ #about .about-grid img{height:320px!important}
+ #portfolio .portfolio-card img{height:230px!important}
+}
+@media(max-width:600px){
+ header .nav{min-height:unset!important}
+ .logo{font-size:20px!important}
+ .hero{min-height:590px!important}
+ .hero-content{padding-block:88px!important}
+ .hero h1{font-size:clamp(39px,11vw,57px)!important}
+ section:not(.hero){padding-block:68px!important}
+ .section-title{margin-bottom:38px!important}
+ #services .card{min-height:unset!important}
+ #services .card-body{padding:25px!important}
+ #benefits .benefit{min-height:unset!important;padding:27px!important}
+ #portfolio .portfolio-card img{height:220px!important}
+ #about .about-grid{gap:28px!important}
+ #about .about-grid img{height:260px!important}
+ #pricing .pricing{min-height:unset!important;padding:28px!important}
+ #contact form{padding:22px!important}
+}
