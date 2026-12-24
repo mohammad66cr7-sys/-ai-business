@@ -1,5 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap');
 /* AI BUSINESS — Navy & Silver visual system (visual-only; no application logic) */
 :root{
+  --hero-image:url('33c6b037-7feb-4eb8-861b-d4aa44f89d98.jpg');
   --navy-950:#07111f;
   --navy-900:#0a1728;
   --navy-850:#0d1d32;
