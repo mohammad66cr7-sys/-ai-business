@@ -427,3 +427,175 @@ footer{padding-block:55px!important;background:#030a13!important}
  #pricing .pricing{min-height:unset!important;padding:28px!important}
  #contact form{padding:22px!important}
 }
+
+
+/* ===== PHASE 4 — CINEMATIC MOTION WORLD ===== */
+:root{
+ --silver-glow:rgba(207,225,247,.7);
+ --orbit-line:rgba(202,220,242,.23);
+ --deep-glow:rgba(64,112,166,.24);
+}
+html{scroll-behavior:smooth!important}
+body{
+ position:relative;
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(93,137,187,.23),transparent 38rem),
+  radial-gradient(ellipse at 0% 48%,rgba(43,83,128,.16),transparent 34rem),
+  radial-gradient(ellipse at 100% 78%,rgba(143,164,190,.11),transparent 30rem),
+  linear-gradient(155deg,#030914 0%,#091a2e 46%,#040b16 100%)!important;
+}
+body:after{
+ content:"";position:fixed;inset:-28%;z-index:0;pointer-events:none;
+ opacity:.54;
+ background:
+  radial-gradient(ellipse at 20% 28%,rgba(82,132,188,.18),transparent 22%),
+  radial-gradient(ellipse at 78% 38%,rgba(190,210,234,.12),transparent 19%),
+  radial-gradient(ellipse at 62% 82%,rgba(49,102,157,.16),transparent 24%);
+ filter:blur(42px);
+ animation:ambientDrift 24s ease-in-out infinite alternate;
+}
+body>header,body>main,body>footer{position:relative;z-index:1}
+#imageModal{z-index:99!important}
+header{z-index:20!important}
+.hero{
+ min-height: min(900px,92vh)!important;
+ min-height: min(900px,92svh)!important;
+ overflow:hidden!important;
+ background-image:
+  linear-gradient(90deg,rgba(2,8,17,.96) 0%,rgba(4,13,25,.82) 42%,rgba(4,13,25,.2) 100%),
+  linear-gradient(0deg,#061326 0%,transparent 34%),
+  var(--hero-image)!important;
+ background-position:center,center,center 46%!important;
+ background-size:cover!important;
+}
+.hero:before{
+ content:"";position:absolute;inset:-42%;z-index:-1;pointer-events:none;
+ opacity:.78;
+ background:
+  repeating-radial-gradient(ellipse at 50% 50%,transparent 0 84px,rgba(205,224,246,.11) 85px 86px,transparent 87px 145px),
+  conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(186,210,238,.17) 34deg,transparent 78deg,rgba(100,148,198,.12) 140deg,transparent 210deg,rgba(219,232,248,.12) 280deg,transparent 360deg);
+ mask-image:radial-gradient(ellipse at center,#000 0%,transparent 68%);
+ animation:orbitSpin 68s linear infinite;
+}
+.hero:after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 77% 40%,rgba(163,195,229,.23),transparent 26rem),
+  linear-gradient(90deg,rgba(3,10,20,.34),transparent 75%),
+  linear-gradient(0deg,#061326 0%,transparent 30%)!important;
+}
+.hero .container{position:relative;isolation:isolate}
+.hero .container:after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:clamp(340px,52vw,760px);aspect-ratio:1;
+ left:-17%;top:50%;transform:translateY(-50%);
+ border:1px solid rgba(208,225,245,.18);border-radius:50%;
+ box-shadow:0 0 0 28px rgba(205,222,242,.025),0 0 0 72px rgba(205,222,242,.018),inset 0 0 80px rgba(135,170,208,.08);
+ background:repeating-conic-gradient(from 0deg,transparent 0deg 22deg,rgba(210,228,248,.14) 22.2deg 22.5deg,transparent 22.8deg 45deg);
+ mask-image:radial-gradient(circle,transparent 43%,#000 43.3%,#000 43.6%,transparent 44%,transparent 66%,#000 66.3%,#000 66.5%,transparent 67%);
+ animation:orbitSpin 95s linear infinite reverse;
+}
+.hero-content{z-index:2!important}
+.hero h1{
+ text-shadow:0 10px 55px rgba(0,0,0,.62),0 0 34px rgba(181,207,236,.16)!important;
+}
+.hero .tag{
+ backdrop-filter:blur(12px);
+ box-shadow:0 0 28px rgba(178,205,235,.12),inset 0 0 20px rgba(255,255,255,.04)!important;
+}
+.hero .btn{position:relative;overflow:hidden}
+.hero .btn:after{
+ content:"";position:absolute;top:-60%;left:-55%;width:35%;height:220%;
+ transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+ animation:buttonShine 5.5s ease-in-out infinite;
+}
+.section-title{position:relative}
+.section-title:before{
+ content:"";display:block;width:7px;height:7px;border-radius:50%;
+ margin:0 auto 15px;background:#e8f1fb;
+ box-shadow:0 0 12px #dceaff,0 0 32px rgba(191,216,244,.8);
+}
+section:not(.hero){overflow:hidden}
+#services,#benefits,#about,#process,#pricing,#faq,#contact{position:relative}
+#services:before,#benefits:before,#about:before,#process:before,#pricing:before,#faq:before,#contact:before{
+ content:"";position:absolute;pointer-events:none;z-index:0;
+ width:420px;height:420px;border-radius:50%;
+ border:1px solid rgba(194,215,240,.075);
+ box-shadow:0 0 0 35px rgba(194,215,240,.018),0 0 0 82px rgba(194,215,240,.012);
+ top:12%;right:-290px;
+ animation:orbitSpin 80s linear infinite;
+}
+#services>.container,#benefits>.container,#about>.container,#process>.container,#pricing>.container,#faq>.container,#contact>.container{position:relative;z-index:1}
+#services .card,#benefits .benefit,#portfolio .portfolio-card,#pricing .pricing{
+ transform-style:preserve-3d;
+ transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .4s!important;
+}
+#services .card:hover,#benefits .benefit:hover,#portfolio .portfolio-card:hover,#pricing .pricing:hover{
+ transform:translateY(-11px) perspective(1000px) rotateX(2deg)!important;
+ border-color:rgba(222,236,252,.55)!important;
+ box-shadow:0 30px 75px rgba(0,0,0,.5),0 0 34px rgba(143,177,214,.1)!important;
+}
+#services .card:after,#benefits .benefit:after,#pricing .pricing:after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ opacity:0;background:linear-gradient(125deg,rgba(255,255,255,.12),transparent 34%,transparent 70%,rgba(164,196,230,.08));
+ transition:opacity .35s;
+}
+#services .card:hover:after,#benefits .benefit:hover:after,#pricing .pricing:hover:after{opacity:1}
+#portfolio .portfolio-card img{transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .5s!important}
+#portfolio .portfolio-card:hover img{transform:scale(1.075)!important;filter:saturate(1.08) contrast(1.08)!important}
+#process .step{position:relative;overflow:hidden}
+#process .step:before{
+ content:"";position:absolute;width:170px;height:170px;right:-110px;top:-110px;border:1px solid rgba(214,230,248,.22);border-radius:50%;
+ box-shadow:0 0 0 18px rgba(214,230,248,.025),0 0 0 38px rgba(214,230,248,.018);
+ transition:transform .7s;
+}
+#process .step:hover:before{transform:scale(1.5) rotate(35deg)}
+#pricing .pricing.featured{position:relative;overflow:hidden}
+#pricing .pricing.featured:before{
+ content:"";position:absolute;inset:-80%;pointer-events:none;
+ background:conic-gradient(from 0deg,transparent 0 72%,rgba(221,235,251,.14) 82%,transparent 92%);
+ animation:orbitSpin 16s linear infinite;
+}
+#pricing .pricing.featured>*{position:relative;z-index:1}
+#contact form{backdrop-filter:blur(18px)}
+#contact form input,#contact form textarea,#contact form select{transition:box-shadow .25s,border-color .25s,transform .25s}
+#contact form input:focus,#contact form textarea:focus,#contact form select:focus{transform:translateY(-1px)}
+footer{overflow:hidden}
+footer:after{
+ content:"";display:block;width:70%;height:1px;margin:26px auto 0;
+ background:linear-gradient(90deg,transparent,rgba(203,222,244,.4),transparent);
+}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes ambientDrift{
+ 0%{transform:translate3d(-2%,0,0) rotate(0deg) scale(1)}
+ 50%{transform:translate3d(2%,2%,0) rotate(8deg) scale(1.08)}
+ 100%{transform:translate3d(-1%,3%,0) rotate(-7deg) scale(.98)}
+}
+@keyframes buttonShine{
+ 0%,62%{left:-55%;opacity:0}
+ 68%{opacity:1}
+ 82%,100%{left:135%;opacity:0}
+}
+@supports(animation-timeline:view()){
+ #services .card,#benefits .benefit,#portfolio .portfolio-card,#process .step,#pricing .pricing,#about .about-grid>*{
+  animation:sectionReveal linear both;
+  animation-timeline:view();
+  animation-range:entry 0% entry 36%;
+ }
+ @keyframes sectionReveal{
+  from{opacity:.15;transform:translateY(38px) scale(.985);filter:blur(3px)}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+ }
+}
+@media(max-width:700px){
+ .hero{min-height:640px!important;min-height:78svh!important}
+ .hero:before{inset:-25%;opacity:.48;animation-duration:100s}
+ .hero .container:after{width:95vw;left:-32%;opacity:.6}
+ body:after{opacity:.35;filter:blur(55px)}
+ #services .card:hover,#benefits .benefit:hover,#portfolio .portfolio-card:hover,#pricing .pricing:hover{transform:translateY(-3px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body:after,.hero:before,.hero .container:after,#services:before,#benefits:before,#about:before,#process:before,#pricing:before,#faq:before,#contact:before,#pricing .pricing.featured:before,.hero .btn:after{animation:none!important}
+ #services .card,#benefits .benefit,#portfolio .portfolio-card,#process .step,#pricing .pricing,#about .about-grid>*{animation:none!important}
+}
