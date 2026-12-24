@@ -586,9 +586,9 @@ async function loadOrders(options={}){
     const quoteScopeLabel=node('label','محدوده دقیق کار و خروجی‌ها');
     const quoteScope=document.createElement('textarea');quoteScope.maxLength=3000;quoteScope.value=order.quote_scope||'';quoteScope.placeholder='مواردی که تحویل می‌شود، تعداد خروجی‌ها و موارد خارج از محدوده را روشن بنویسید.';
     const quoteStatus=document.createElement('select');
-    [['not_offered','هنوز پیشنهادی ارسال نشده'],['offered','ارسال پیشنهاد به مشتری']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;quoteStatus.append(o)});
-    quoteStatus.value=order.quote_status==='offered'?'offered':'not_offered';
-    const quoteHint=node('p',order.quote_status==='accepted'?'مشتری پیشنهاد را تأیید کرده است.':order.quote_status==='declined'?'مشتری پیشنهاد را رد کرده است.':order.quote_status==='offered'?'منتظر پاسخ مشتری هستیم.':'قیمت و محدوده را تکمیل و سپس پیشنهاد را ارسال کنید.');
+    [['not_offered','هنوز پیشنهادی ارسال نشده'],['offered','ارسال پیشنهاد به مشتری'],['accepted','تأییدشده توسط مشتری'],['declined','ردشده توسط مشتری']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;quoteStatus.append(o)});
+    quoteStatus.value=order.quote_status||'not_offered';
+    const quoteHint=node('p',order.quote_status==='accepted'?'مشتری پیشنهاد را تأیید کرده است؛ مبلغ و محدوده قفل شده‌اند.':order.quote_status==='declined'?'مشتری پیشنهاد را رد کرده است؛ برای پیشنهاد تازه با او هماهنگ کنید.':order.quote_status==='offered'?'منتظر پاسخ مشتری هستیم.':'قیمت و محدوده را تکمیل و سپس پیشنهاد را ارسال کنید.');
     quoteHint.className='muted';
     if(order.quote_status==='accepted'||order.quote_status==='declined')quoteStatus.disabled=true;
     const team=document.createElement('select');
