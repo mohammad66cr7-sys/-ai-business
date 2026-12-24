@@ -38,6 +38,8 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <p>واردشده با: <strong id="adminEmail"></strong></p>
     <button class="btn" id="logout" type="button">خروج</button>
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
+    <button class="btn" id="exportOrders" type="button" disabled>خروجی Excel سفارش‌های فیلترشده</button>
+    <p class="muted">فایل Excel فقط سفارش‌های مطابق فیلترهای فعال را شامل می‌شود؛ یادداشت داخلی مدیر صادر نمی‌شود.</p>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
     <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
     <section class="panel">
@@ -79,6 +81,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 </div>
 <div id="orders"></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const client=window.supabase.createClient(
@@ -94,6 +97,9 @@ let knownOrderIds=null;
 let orderPollTimer=null;
 let supportRealtimeChannel=null;
 let supportRefreshTimer=null;
+let lastOrders=[];
+let lastManagementById=new Map();
+let lastFinanceById=new Map();
 function stopSupportRealtime(){
   if(supportRefreshTimer)clearTimeout(supportRefreshTimer);
   supportRefreshTimer=null;
@@ -285,34 +291,14 @@ async function loadSupportInbox(){
   card.append(reply,send,close);root.append(card);
  }
 }
-async function loadOrders(options={}){
-  if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
-  if(!options.silent)status('در حال دریافت سفارش‌ها...');
-  const {data,error}=await client.from('orders')
-    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at')
-    .order('created_at',{ascending:false});
-  if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
-  const currentIds=new Set((data||[]).map(o=>o.id));
-  knownOrderIds=currentIds;
-  ordersNode.replaceChildren();
-  if(!data.length){renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
-  const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
-  if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
-  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
-  if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
-  const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
-  const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
-  const {data:completionRows}=await client.from('order_status_history').select('order_id,changed_at').eq('new_status','completed').order('changed_at',{ascending:true});
-  const completionTimeById=new Map();
-  (completionRows||[]).forEach(row=>{if(!completionTimeById.has(row.order_id))completionTimeById.set(row.order_id,row.changed_at);});
-  renderStats(data,managementById,financeById);
-  renderTeamPerformance(data,managementById,completionTimeById);
+
+function getFilteredOrders(data,managementById,financeById){
   const search=(document.getElementById('orderSearch')?.value||'').trim().toLocaleLowerCase();
   const statusFilter=document.getElementById('orderStatusFilter')?.value||'all';
   const teamFilter=document.getElementById('orderTeamFilter')?.value||'all';
   const paymentFilter=document.getElementById('orderPaymentFilter')?.value||'all';
   const sortMode=document.getElementById('orderSort')?.value||'priority';
-  const filteredOrders=data.filter(order=>{
+  const filtered=data.filter(order=>{
     const management=managementById.get(order.id)||{};
     const finance=financeById.get(order.id)||{};
     const searchable=[order.order_number,order.customer_name,order.contact,order.service_type,order.details].join(' ').toLocaleLowerCase();
@@ -324,9 +310,7 @@ async function loadOrders(options={}){
     if(paymentFilter!=='all'&&paymentState!==paymentFilter)return false;
     return true;
   });
-  const countNode=document.getElementById('orderFilterCount');
-  if(countNode)countNode.textContent='نمایش '+filteredOrders.length+' از '+data.length+' سفارش';
-  filteredOrders.sort((a,b)=>{
+  filtered.sort((a,b)=>{
     if(sortMode==='newest')return new Date(b.created_at)-new Date(a.created_at);
     if(sortMode==='oldest')return new Date(a.created_at)-new Date(b.created_at);
     if(sortMode==='due'){
@@ -338,6 +322,82 @@ async function loadOrders(options={}){
     const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
     return pb-pa || new Date(a.created_at)-new Date(b.created_at);
   });
+  return filtered;
+}
+function exportFilteredOrders(){
+  if(!adminUser||adminUser.app_metadata?.role!=='admin'){
+    status('فقط مدیر مجاز به خروجی گرفتن است.',true);return;
+  }
+  if(!window.XLSX){status('کتابخانه ساخت فایل Excel بارگذاری نشد؛ صفحه را تازه‌سازی کنید.',true);return;}
+  const rows=getFilteredOrders(lastOrders,lastManagementById,lastFinanceById);
+  if(!rows.length){status('سفارشی برای خروجی گرفتن با فیلترهای فعلی وجود ندارد.',true);return;}
+  const statusLabels={new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'};
+  const qualityLabels={pending:'در انتظار کنترل کیفیت',in_review:'در حال بررسی کیفیت',approved:'تأیید کیفیت',needs_changes:'نیازمند اصلاح'};
+  const paymentLabels={unpaid:'پرداخت‌نشده',partial:'پرداخت جزئی',paid:'تسویه‌شده'};
+  const sheetRows=rows.map(order=>{
+    const management=lastManagementById.get(order.id)||{};
+    const finance=lastFinanceById.get(order.id)||{};
+    const amount=Number(finance.amount_toman||0),paid=Number(finance.paid_toman||0);
+    const paymentState=amount<=paid&&amount>0?'paid':paid>0?'partial':'unpaid';
+    return {
+      'شماره سفارش':order.order_number,
+      'نام مشتری':order.customer_name,
+      'راه ارتباطی':order.contact,
+      'خدمت':order.service_type,
+      'توضیحات':order.details,
+      'وضعیت سفارش':statusLabels[order.status]||order.status,
+      'تیم مسئول':teamLabels[management.assigned_team||'unassigned']||management.assigned_team||'بدون تخصیص',
+      'کنترل کیفیت':qualityLabels[management.quality_status]||management.quality_status||'ثبت نشده',
+      'موعد تحویل':order.delivery_due_at?new Date(order.delivery_due_at).toLocaleString('fa-IR'):'',
+      'تاریخ ثبت':order.created_at?new Date(order.created_at).toLocaleString('fa-IR'):'',
+      'مبلغ کل (تومان)':amount,
+      'مبلغ دریافتی (تومان)':paid,
+      'مانده (تومان)':Math.max(0,amount-paid),
+      'وضعیت پرداخت':paymentLabels[paymentState],
+      'پیام مشتری':order.customer_update||''
+    };
+  });
+  const worksheet=XLSX.utils.json_to_sheet(sheetRows);
+  worksheet['!cols']=[
+    {wch:16},{wch:22},{wch:22},{wch:24},{wch:38},{wch:18},{wch:20},{wch:24},
+    {wch:22},{wch:22},{wch:20},{wch:20},{wch:20},{wch:18},{wch:42}
+  ];
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,worksheet,'سفارش‌ها');
+  const date=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(workbook,'AI-BUSINESS-orders-'+date+'.xlsx');
+  status('فایل Excel با '+rows.length+' سفارش آماده شد.');
+}
+
+async function loadOrders(options={}){
+  if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
+  if(!options.silent)status('در حال دریافت سفارش‌ها...');
+  const {data,error}=await client.from('orders')
+    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at')
+    .order('created_at',{ascending:false});
+  if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
+  const currentIds=new Set((data||[]).map(o=>o.id));
+  knownOrderIds=currentIds;
+  ordersNode.replaceChildren();
+  if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
+  const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
+  if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
+  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
+  if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
+  const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
+  const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
+  lastOrders=data;
+  lastManagementById=managementById;
+  lastFinanceById=financeById;
+  document.getElementById('exportOrders').disabled=false;
+  const {data:completionRows}=await client.from('order_status_history').select('order_id,changed_at').eq('new_status','completed').order('changed_at',{ascending:true});
+  const completionTimeById=new Map();
+  (completionRows||[]).forEach(row=>{if(!completionTimeById.has(row.order_id))completionTimeById.set(row.order_id,row.changed_at);});
+  renderStats(data,managementById,financeById);
+  renderTeamPerformance(data,managementById,completionTimeById);
+  const filteredOrders=getFilteredOrders(data,managementById,financeById);
+  const countNode=document.getElementById('orderFilterCount');
+  if(countNode)countNode.textContent='نمایش '+filteredOrders.length+' از '+data.length+' سفارش';
   if(!filteredOrders.length){
     const empty=node('p','هیچ سفارشی با فیلترهای انتخاب‌شده پیدا نشد.');
     empty.className='panel muted';ordersNode.append(empty);
@@ -496,6 +556,7 @@ document.getElementById('logout').addEventListener('click',async()=>{
   await client.auth.signOut();await checkAdmin(null);
 });
 document.getElementById('refresh').addEventListener('click',loadOrders);
+document.getElementById('exportOrders').addEventListener('click',exportFilteredOrders);
 document.getElementById('applyOrderFilters').addEventListener('click',()=>loadOrders({silent:true}));
 document.getElementById('orderSearch').addEventListener('keydown',event=>{if(event.key==='Enter')loadOrders({silent:true});});
 document.getElementById('resetOrderFilters').addEventListener('click',()=>{
