@@ -14,9 +14,9 @@
 <meta property="og:site_name" content="AI BUSINESS | آژانس خلاق دیجیتال">
 <meta property="og:title" content="AI BUSINESS | طراحی، برندینگ و راهکارهای دیجیتال">
 <meta property="og:description" content="ایده‌های بزرگ، طراحی حرفه‌ای و راهکارهای هوشمند برای رشد کسب‌وکار شما.">
-<meta property="og:image" content="https://bp49yjyadkqg.ample.run/33c6b037-7feb-4eb8-861b-d4aa44f89d98.jpg">
+<meta property="og:image" content="https://mohammad66cr7-sys.github.io/-ai-business/33c6b037-7feb-4eb8-861b-d4aa44f89d98.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://bp49yjyadkqg.ample.run/">
+<link rel="canonical" href="https://mohammad66cr7-sys.github.io/-ai-business/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -554,7 +554,7 @@ async function signUp() {
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
   if (!email || password.length < 8) return showAuthMessage('ایمیل معتبر و رمز عبور حداقل ۸ نویسه‌ای وارد کنید.',true);
-  const {data,error} = await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
+  const {data,error} = await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:new URL("./",window.location.href).href}});
   if (error) return showAuthMessage('ساخت حساب انجام نشد. اطلاعات را بررسی کنید و دوباره تلاش کنید.',true);
   if (data.session) {
     await updateSession(data.session);
