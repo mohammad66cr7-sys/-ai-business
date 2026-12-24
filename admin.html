@@ -120,7 +120,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 const client=window.supabase.createClient(
   'https://nyrgcjjqlcfsbsowsamw.supabase.co',
@@ -708,16 +708,23 @@ async function loadOrders(options={}){
       }
       let discount=parseMoneyInput(discountInput.value);
       const submittedCode=String(order.discount_code||'').trim().toUpperCase();
-      let coupon=null;
+      const alreadyAppliedCode=String(finance.applied_discount_code||'').trim().toUpperCase();
       if(submittedCode){
-        const {data:found,error:couponError}=await client.from('discount_codes').select('*').eq('code',submittedCode).eq('active',true).maybeSingle();
-        if(couponError||!found){status('کد تخفیف معتبر یا فعال نیست.',true);return;}
-        const now=Date.now();
-        if((found.starts_at&&new Date(found.starts_at).getTime()>now)||(found.expires_at&&new Date(found.expires_at).getTime()<now)||(found.max_uses!==null&&found.uses_count>=found.max_uses)){status('کد تخفیف منقضی شده یا سقف استفاده آن تکمیل است.',true);return;}
-        coupon=found;
-        discount=found.discount_type==='percent'?Math.floor(amount*Number(found.discount_value)/100):Number(found.discount_value);
-        discount=Math.min(amount,Math.max(0,discount));
-        discountInput.value=String(discount);
+        const {data:found,error:couponError}=await client.from('discount_codes').select('*').eq('code',submittedCode).maybeSingle();
+        if(submittedCode===alreadyAppliedCode){
+          if(!couponError&&found){
+            discount=found.discount_type==='percent'?Math.floor(amount*Number(found.discount_value)/100):Number(found.discount_value);
+            discount=Math.min(amount,Math.max(0,discount));
+            discountInput.value=String(discount);
+          }
+        }else{
+          if(couponError||!found||!found.active){status('کد تخفیف معتبر یا فعال نیست.',true);return;}
+          const now=Date.now();
+          if((found.starts_at&&new Date(found.starts_at).getTime()>now)||(found.expires_at&&new Date(found.expires_at).getTime()<now)||(found.max_uses!==null&&found.uses_count>=found.max_uses)){status('کد تخفیف منقضی شده یا سقف استفاده آن تکمیل است.',true);return;}
+          discount=found.discount_type==='percent'?Math.floor(amount*Number(found.discount_value)/100):Number(found.discount_value);
+          discount=Math.min(amount,Math.max(0,discount));
+          discountInput.value=String(discount);
+        }
       }
       if(!Number.isSafeInteger(discount)||discount<0||discount>amount||paid>amount-discount){status('تخفیف و مبلغ دریافتی باید معتبر باشند و دریافتی از مبلغ پس از تخفیف بیشتر نشود.',true);return;}
       save.disabled=true;
@@ -726,15 +733,14 @@ async function loadOrders(options={}){
         order_id:order.id,assigned_team:team.value,quality_status:quality.value,internal_notes:internal.value
       },{onConflict:'order_id'});
       if(managementSaveError){save.disabled=false;status(managementSaveError.message||'ذخیره اطلاعات داخلی انجام نشد.',true);return}
-      const {error:financeSaveError}=await client.from('order_finance').upsert({
-        order_id:order.id,amount_toman:amount,paid_toman:paid,discount_toman:discount
-      },{onConflict:'order_id'});
-      if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
-      const {error:couponUsageError}=await client.rpc('admin_record_discount_use',{
+      const {error:financeSaveError}=await client.rpc('admin_save_order_finance',{
         p_order_id:order.id,
+        p_amount_toman:amount,
+        p_paid_toman:paid,
+        p_discount_toman:discount,
         p_code:submittedCode||null
       });
-      if(couponUsageError){save.disabled=false;status('ثبت کد تخفیف انجام نشد: '+couponUsageError.message,true);return;}
+      if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی و کد تخفیف انجام نشد.',true);return}
       const {error:updateError}=await client.from('orders').update({
         status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null
       }).eq('id',order.id);
