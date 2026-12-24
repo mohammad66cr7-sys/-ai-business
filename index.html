@@ -423,10 +423,14 @@ document.getElementById('saveCustomerProfile').addEventListener('click',async()=
 });
 async function loadCustomerServices(){
   const select=document.getElementById('service');
-  const {data,error}=await supabaseClient.from('service_catalog').select('name').eq('active',true).order('name');
+  const {data,error}=await supabaseClient.from('service_catalog').select('name,base_price_toman,delivery_days').eq('active',true).order('name');
   if(error||!data?.length)return;
   const current=select.value;select.replaceChildren();
-  data.forEach(item=>select.add(new Option(item.name,item.name)));
+  data.forEach(item=>{
+    const price=Number(item.base_price_toman||0)>0?Number(item.base_price_toman).toLocaleString('fa-IR')+' تومان':'قیمت پس از بررسی';
+    const label=item.name+' — '+price+' • '+Number(item.delivery_days||0)+' روز';
+    select.add(new Option(label,item.name));
+  });
   if([...select.options].some(o=>o.value===current))select.value=current;
 }
 function showAuthMessage(text, isError=false) {
