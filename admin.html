@@ -58,6 +58,27 @@ const adminBox=document.getElementById('adminBox');
 let adminUser=null;
 let knownOrderIds=null;
 let orderPollTimer=null;
+let supportRealtimeChannel=null;
+let supportRefreshTimer=null;
+function stopSupportRealtime(){
+  if(supportRefreshTimer)clearTimeout(supportRefreshTimer);
+  supportRefreshTimer=null;
+  if(supportRealtimeChannel)client.removeChannel(supportRealtimeChannel);
+  supportRealtimeChannel=null;
+}
+function startSupportRealtime(){
+  stopSupportRealtime();
+  if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
+  const refresh=()=>{
+    if(document.hidden)return;
+    if(supportRefreshTimer)clearTimeout(supportRefreshTimer);
+    supportRefreshTimer=setTimeout(()=>{if(adminUser)loadSupportInbox();},400);
+  };
+  supportRealtimeChannel=client.channel('admin-support-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},refresh)
+    .subscribe();
+}
 function startOrderPolling(){
   if(orderPollTimer)clearInterval(orderPollTimer);
   orderPollTimer=setInterval(()=>{if(adminUser&&adminUser.app_metadata?.role==='admin'&&!document.hidden)loadOrders({silent:true});},30000);
@@ -139,11 +160,12 @@ async function checkAdmin(session){
   loginBox.hidden=!!adminUser;
   adminBox.hidden=!allowed;
   ordersNode.replaceChildren();
-  if(!adminUser){stopOrderPolling();status('برای مشاهده سفارش‌ها وارد حساب مدیر شوید.');return}
+  if(!adminUser){stopOrderPolling();stopSupportRealtime();status('برای مشاهده سفارش‌ها وارد حساب مدیر شوید.');return}
   if(!allowed){loginBox.hidden=false;status('این حساب دسترسی مدیریت ندارد.',true);await client.auth.signOut();adminUser=null;return}
   document.getElementById('adminEmail').textContent=adminUser.email||'مدیر';
   await loadOrders();
   startOrderPolling();
+  startSupportRealtime();
 }
 function suggestTeam(serviceType,details=''){
   const service=String(serviceType||'').trim();
