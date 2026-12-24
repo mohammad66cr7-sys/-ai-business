@@ -119,6 +119,13 @@ function startOrderPolling(){
 }
 function stopOrderPolling(){if(orderPollTimer)clearInterval(orderPollTimer);orderPollTimer=null;knownOrderIds=null;}
 function status(text,error=false){statusNode.textContent=text;statusNode.style.color=error?'#ff9b9b':'#e2bd68'}
+function parseMoneyInput(value){
+  const normalized=String(value??'')
+    .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[٬,\s]/g,'');
+  return normalized===''?0:Number(normalized);
+}
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const root=document.getElementById('dashboardStats');
@@ -396,7 +403,7 @@ async function loadOrders(options={}){
     const paymentState=node('p','');
     paymentState.className='muted';
     function updatePaymentState(){
-      const a=Number(amountInput.value||0),p=Number(paidInput.value||0);
+      const a=parseMoneyInput(amountInput.value),p=parseMoneyInput(paidInput.value);
       paymentState.textContent=p===0?'وضعیت پرداخت: پرداخت‌نشده':p<a?'وضعیت پرداخت: پرداخت جزئی':p===a?'وضعیت پرداخت: تسویه‌شده':'مبلغ دریافتی نباید بیشتر از مبلغ کل باشد.';
       paymentState.style.color=p>a?'#ff9b9b':'#e2bd68';
     }
@@ -449,7 +456,7 @@ async function loadOrders(options={}){
       }
       const deliveryDueAt=deliveryInput.value?new Date(deliveryInput.value):null;
       if(deliveryDueAt&&Number.isNaN(deliveryDueAt.getTime())){status('زمان تحویل معتبر نیست.',true);deliveryInput.focus();return;}
-      const amount=Number(amountInput.value||0),paid=Number(paidInput.value||0);
+      const amount=parseMoneyInput(amountInput.value),paid=parseMoneyInput(paidInput.value);
       if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>amount){
         status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
         paidInput.focus();return;
