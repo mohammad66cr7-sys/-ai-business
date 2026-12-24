@@ -258,13 +258,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 <section id="pricing">
 <div class="container">
-<div class="section-title"><h2>تعرفه‌های آزمایشی</h2><div class="line"></div><p>قیمت نهایی پس از بررسی دقیق درخواست اعلام می‌شود.</p></div>
+<div class="section-title"><h2>مسیرهای سفارش</h2><div class="line"></div><p>هر مسیر محدوده مشخص دارد؛ قیمت و زمان دقیق فقط پس از بررسی درخواست اعلام می‌شود.</p></div>
 <div class="grid">
-<div class="pricing"><h3>Starter</h3><div class="price">۶۹۰ هزار تومان</div><ul><li>۳ طرح گرافیکی</li><li>۳ کپشن پیشنهادی</li><li>۵ استوری</li><li>یک مرحله اصلاح</li></ul></div>
-<div class="pricing featured"><h3>Professional</h3><div class="price">۱.۴۹ میلیون تومان</div><ul><li>۸ طرح گرافیکی</li><li>۱۰ استوری</li><li>۸ کپشن</li><li>تقویم محتوایی</li><li>دو مرحله اصلاح</li></ul></div>
-<div class="pricing"><h3>Custom</h3><div class="price">توافقی</div><ul><li>طراحی اختصاصی پروژه</li><li>خدمات متناسب با نیاز</li><li>برنامه‌ریزی سفارشی</li><li>تعیین هزینه پس از بررسی</li></ul></div>
+<div class="pricing"><h3>سفارش تکی</h3><div class="price">یک خروجی مشخص</div><ul><li>انتخاب یک خدمت و یک خروجی روشن</li><li>مناسب پوستر، بنر، کپشن یا محتوای تکی</li><li>شرح دقیق ابعاد، فرمت و کاربرد</li><li>تعداد اصلاح پیش از شروع توافق می‌شود</li></ul></div>
+<div class="pricing featured"><h3>بسته محتوایی</h3><div class="price">مجموعه هماهنگ</div><ul><li>ترکیب پست، استوری و کپشن برای یک کمپین</li><li>تعداد و قالب خروجی‌ها قبل از قیمت‌گذاری مشخص می‌شود</li><li>هماهنگی بصری و تقویم تحویل</li><li>مناسب کسب‌وکارهای فعال در شبکه‌های اجتماعی</li></ul></div>
+<div class="pricing"><h3>پروژه اختصاصی</h3><div class="price">برآورد پس از بررسی</div><ul><li>مناسب وب‌سایت، برندینگ، ویدئو و اتوماسیون</li><li>تعریف محدوده، امکانات و خروجی‌های نهایی</li><li>زمان‌بندی مرحله‌ای و نقاط تحویل</li><li>شروع فقط پس از تأیید کتبی قیمت و محدوده</li></ul></div>
 </div>
-<p style="text-align:center;color:#999;font-size:12px;margin-top:20px">تعرفه‌ها پیشنهادی و آزمایشی‌اند و ممکن است با توجه به جزئیات سفارش تغییر کنند.</p>
+<p style="text-align:center;color:#999;font-size:12px;margin-top:20px">هیچ مبلغ یا زمان تحویلی بدون بررسی حجم کار و تأیید مدیر به مشتری وعده داده نمی‌شود.</p>
 </div>
 </section>
 
@@ -452,7 +452,7 @@ async function loadMyOrders(options={}) {
   if(!options.silent)myOrders.replaceChildren(safeText('p','در حال دریافت سفارش‌ها...','account-hint'));
   const { data, error } = await supabaseClient
     .from('orders')
-    .select('id,order_number,service_type,details,status,customer_update,created_at,delivery_due_at')
+    .select('id,order_number,service_type,details,status,customer_update,created_at,delivery_due_at,quote_amount_toman,quote_delivery_days,quote_scope,quote_status')
     .eq('user_id', currentUser.id)
     .order('created_at',{ascending:false});
   if (error) {
@@ -485,6 +485,33 @@ async function loadMyOrders(options={}) {
       ...(order.customer_update ? [safeText('p','پیام مدیریت: '+order.customer_update)] : []),
       safeText('small',new Date(order.created_at).toLocaleString('fa-IR'))
     );
+    const quoteState=order.quote_status||'not_offered';
+    if(quoteState==='offered'||quoteState==='accepted'||quoteState==='declined'){
+      const quoteBox=document.createElement('div');
+      quoteBox.style.cssText='margin-top:12px;padding:12px;border:1px solid #d8b45b55;border-radius:9px;background:#111';
+      quoteBox.append(safeText('strong','پیشنهاد قیمت و زمان اجرا'));
+      if(order.quote_scope)quoteBox.append(safeText('p','محدوده توافق: '+order.quote_scope));
+      quoteBox.append(safeText('p','مبلغ پیشنهادی: '+Number(order.quote_amount_toman||0).toLocaleString('fa-IR')+' تومان'));
+      quoteBox.append(safeText('p','زمان برآوردی: '+Number(order.quote_delivery_days||0).toLocaleString('fa-IR')+' روز'));
+      if(quoteState==='offered'){
+        quoteBox.append(safeText('p','برای شروع کار، پیشنهاد باید توسط شما تأیید شود.'));
+        const accept=document.createElement('button');accept.type='button';accept.className='btn';accept.textContent='تأیید قیمت و زمان';
+        const decline=document.createElement('button');decline.type='button';decline.className='btn';decline.style.marginRight='8px';decline.textContent='رد پیشنهاد';
+        const respond=async accepted=>{
+          accept.disabled=true;decline.disabled=true;
+          const {error}=await supabaseClient.rpc('customer_respond_to_quote',{p_order_id:order.id,p_accept:accepted});
+          if(error){accept.disabled=false;decline.disabled=false;showAuthMessage('ثبت پاسخ شما انجام نشد. صفحه را تازه‌سازی و دوباره تلاش کنید.',true);return;}
+          showAuthMessage(accepted?'پیشنهاد تأیید شد؛ سفارش پس از بررسی مدیریت وارد مرحله اجرا می‌شود.':'پیشنهاد رد شد؛ برای هماهنگی بیشتر از پشتیبانی پیام بفرستید.');
+          await loadMyOrders({silent:true});
+        };
+        accept.addEventListener('click',()=>respond(true));
+        decline.addEventListener('click',()=>respond(false));
+        quoteBox.append(accept,decline);
+      }else{
+        quoteBox.append(safeText('p',quoteState==='accepted'?'شما این پیشنهاد را تأیید کرده‌اید.':'این پیشنهاد را رد کرده‌اید.'));
+      }
+      card.append(quoteBox);
+    }
     const history=historyByOrder.get(order.id)||[];
     if(history.length){
       const historyTitle=safeText('p','تاریخچه وضعیت سفارش:');
