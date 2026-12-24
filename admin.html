@@ -237,10 +237,10 @@ async function updateProfitSummary(){
   const {data,error}=await client.from('order_costs').select('order_id,amount_toman');
   if(error){root.textContent='محاسبه هزینه‌ها ممکن نشد: '+error.message;return;}
   const costsByOrder=new Map();(data||[]).forEach(x=>costsByOrder.set(x.order_id,(costsByOrder.get(x.order_id)||0)+Number(x.amount_toman||0)));
-  let billableRevenue=0,costs=0;
-  lastOrders.forEach(o=>{const f=lastFinanceById.get(o.id)||{};billableRevenue+=Math.max(0,Number(f.amount_toman||0)-Number(f.discount_toman||0));costs+=costsByOrder.get(o.id)||0;});
-  const net=billableRevenue-costs;
-  root.textContent='درآمد قابل‌محاسبه: '+billableRevenue.toLocaleString('fa-IR')+' تومان • هزینه‌ها: '+costs.toLocaleString('fa-IR')+' تومان • سود خالص برآوردی: '+net.toLocaleString('fa-IR')+' تومان';
+  let revenue=0,costs=0;
+  lastOrders.forEach(o=>{const f=lastFinanceById.get(o.id)||{};revenue+=Number(f.amount_toman||0);costs+=costsByOrder.get(o.id)||0;});
+  const net=revenue-costs;
+  root.textContent='درآمد ثبت‌شده: '+revenue.toLocaleString('fa-IR')+' تومان • هزینه‌ها: '+costs.toLocaleString('fa-IR')+' تومان • سود خالص برآوردی: '+net.toLocaleString('fa-IR')+' تومان';
 }
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const root=document.getElementById('dashboardStats');
@@ -249,11 +249,10 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const count=fn=>orders.filter(fn).length;
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
-  const totalDiscount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).discount_toman||0),0);
-  const remaining=Math.max(0,totalAmount-totalDiscount-totalPaid);
+  const remaining=Math.max(0,totalAmount-totalPaid);
   const unpaidCount=orders.filter(o=>{
     const f=financeById.get(o.id)||{};
-    return Math.max(0,Number(f.amount_toman||0)-Number(f.discount_toman||0))>Number(f.paid_toman||0);
+    return Number(f.amount_toman||0)>Number(f.paid_toman||0);
   }).length;
   const toman=value=>Number(value||0).toLocaleString('fa-IR')+' تومان';
   const stats=[
@@ -295,8 +294,7 @@ function renderAnalytics(orders,financeById){
   const monthlyCounts=monthlyKeys.map(key=>orders.filter(o=>String(o.created_at||'').slice(0,7)===key).length);
   const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
   const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
-  const totalDiscount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).discount_toman||0),0);
-  const totalRemaining=Math.max(0,totalAmount-totalDiscount-totalPaid);
+  const totalRemaining=Math.max(0,totalAmount-totalPaid);
   Object.values(analyticsCharts).forEach(chart=>chart?.destroy());
   analyticsCharts.status=new Chart(document.getElementById('statusChart'),{
     type:'doughnut',
@@ -441,8 +439,8 @@ async function loadSupportInbox(){
 }
 
 function getPaymentState(finance={}){
-  const amount=Number(finance.amount_toman||0),discount=Number(finance.discount_toman||0),paid=Number(finance.paid_toman||0);
-  const due=Math.max(0,amount-discount);
+  const amount=Number(finance.amount_toman||0),paid=Number(finance.paid_toman||0);
+  const due=amount;
   return paid>=due?'paid':paid>0?'partial':'unpaid';
 }
 function getFilteredOrders(data,managementById,financeById){
@@ -535,7 +533,7 @@ async function loadOrders(options={}){
   if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);if(window.Chart)renderAnalytics([],new Map());await loadSupportInbox();await updateProfitSummary();await loadCRM();await loadRatings();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
-  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status,discount_toman');
+  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
   if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
   const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
@@ -615,13 +613,11 @@ async function loadOrders(options={}){
     const amountInput=document.createElement('input');amountInput.type='text';amountInput.inputMode='numeric';amountInput.autocomplete='off';amountInput.placeholder='مثلاً ۵۰۰۰۰۰';amountInput.value=String(finance.amount_toman||0);
     const paidLabel=node('label','مبلغ دریافت‌شده (تومان)');
     const paidInput=document.createElement('input');paidInput.type='text';paidInput.inputMode='numeric';paidInput.autocomplete='off';paidInput.placeholder='مبلغ دریافت‌شده';paidInput.value=String(finance.paid_toman||0);
-    // Legacy discount amounts are kept only to preserve old financial records.
-    const legacyDiscount=Math.max(0,Number(finance.discount_toman||0));
     const paymentState=node('p','');
     paymentState.className='muted';
     function updatePaymentState(){
       const a=parseMoneyInput(amountInput.value),p=parseMoneyInput(paidInput.value);
-      const due=Math.max(0,a-legacyDiscount);
+      const due=a;
       const invalid=!Number.isSafeInteger(a)||!Number.isSafeInteger(p)||a<0||p<0||p>due;
       paymentState.textContent=invalid?'مبلغ‌ها نامعتبرند؛ مبلغ دریافتی نباید از مانده قابل‌پرداخت بیشتر باشد.':p>=due?'وضعیت پرداخت: تسویه‌شده':p===0?'وضعیت پرداخت: پرداخت‌نشده':'وضعیت پرداخت: پرداخت جزئی';
       paymentState.style.color=invalid?'#ff9b9b':'#e2bd68';
@@ -676,8 +672,8 @@ async function loadOrders(options={}){
       const deliveryDueAt=deliveryInput.value?new Date(deliveryInput.value):null;
       if(deliveryDueAt&&Number.isNaN(deliveryDueAt.getTime())){status('زمان تحویل معتبر نیست.',true);deliveryInput.focus();return;}
       const amount=parseMoneyInput(amountInput.value),paid=parseMoneyInput(paidInput.value);
-      if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>Math.max(0,amount-legacyDiscount)){
-        status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مانده قابل‌پرداخت بیشتر باشد.',true);
+      if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(paid)||amount<0||paid<0||paid>amount){
+        status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
         paidInput.focus();return;
       }
       save.disabled=true;
@@ -719,7 +715,7 @@ async function loadOrders(options={}){
       costsBox.append(node('strong','هزینه‌های این سفارش'));
       const costsTotal=(costRows.data||[]).reduce((sum,c)=>sum+Number(c.amount_toman||0),0);
       (costRows.data||[]).forEach(c=>costsBox.append(node('p',c.description+' — '+Number(c.amount_toman).toLocaleString('fa-IR')+' تومان')));
-      const net=Number(finance.amount_toman||0)-Number(finance.discount_toman||0)-costsTotal;
+      const net=Number(finance.amount_toman||0)-costsTotal;
       costsBox.append(node('p','جمع هزینه: '+costsTotal.toLocaleString('fa-IR')+' تومان • سود خالص برآوردی سفارش: '+net.toLocaleString('fa-IR')+' تومان'));
       const costDescription=document.createElement('input');costDescription.placeholder='شرح هزینه جدید';
       const costAmount=document.createElement('input');costAmount.inputMode='numeric';costAmount.placeholder='مبلغ هزینه (تومان)';
