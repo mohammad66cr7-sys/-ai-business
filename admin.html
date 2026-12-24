@@ -39,6 +39,39 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <button class="btn" id="refresh" type="button">به‌روزرسانی سفارش‌ها</button>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
     <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
+    <section class="panel">
+      <h2 class="gold">جست‌وجو و فیلتر سفارش‌ها</h2>
+      <div class="filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+        <label>جست‌وجو
+          <input id="orderSearch" type="search" placeholder="شماره، نام مشتری، خدمت یا توضیحات">
+        </label>
+        <label>وضعیت سفارش
+          <select id="orderStatusFilter">
+            <option value="all">همه وضعیت‌ها</option><option value="new">جدید</option><option value="reviewing">در حال بررسی</option><option value="in_progress">در حال انجام</option><option value="completed">تکمیل‌شده</option><option value="cancelled">لغوشده</option>
+          </select>
+        </label>
+        <label>تیم مسئول
+          <select id="orderTeamFilter">
+            <option value="all">همه تیم‌ها</option><option value="unassigned">بدون تخصیص</option><option value="design">تیم طراحی</option><option value="content">تیم محتوا</option><option value="video">تیم ویدئو</option><option value="web">تیم وب</option><option value="marketing">تیم بازاریابی</option><option value="automation">تیم اتوماسیون</option><option value="review">کنترل کیفیت</option>
+          </select>
+        </label>
+        <label>وضعیت پرداخت
+          <select id="orderPaymentFilter">
+            <option value="all">همه پرداخت‌ها</option><option value="unpaid">پرداخت‌نشده</option><option value="partial">پرداخت جزئی</option><option value="paid">تسویه‌شده</option>
+          </select>
+        </label>
+        <label>ترتیب نمایش
+          <select id="orderSort">
+            <option value="priority">اولویت هوشمند</option><option value="newest">جدیدترین</option><option value="oldest">قدیمی‌ترین</option><option value="due">نزدیک‌ترین موعد تحویل</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="applyOrderFilters" type="button">اعمال فیلترها</button>
+        <button class="btn" id="resetOrderFilters" type="button">پاک‌کردن فیلترها</button>
+        <span id="orderFilterCount" class="muted" aria-live="polite"></span>
+      </div>
+    </section>
     <section class="panel"><h2 class="gold">صندوق پشتیبانی مشتریان</h2><div id="supportInbox" class="muted">در حال دریافت پیام‌ها...</div></section>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -266,12 +299,42 @@ async function loadOrders(options={}){
   (completionRows||[]).forEach(row=>{if(!completionTimeById.has(row.order_id))completionTimeById.set(row.order_id,row.changed_at);});
   renderStats(data,managementById,financeById);
   renderTeamPerformance(data,managementById,completionTimeById);
-  data.sort((a,b)=>{
+  const search=(document.getElementById('orderSearch')?.value||'').trim().toLocaleLowerCase();
+  const statusFilter=document.getElementById('orderStatusFilter')?.value||'all';
+  const teamFilter=document.getElementById('orderTeamFilter')?.value||'all';
+  const paymentFilter=document.getElementById('orderPaymentFilter')?.value||'all';
+  const sortMode=document.getElementById('orderSort')?.value||'priority';
+  const filteredOrders=data.filter(order=>{
+    const management=managementById.get(order.id)||{};
+    const finance=financeById.get(order.id)||{};
+    const searchable=[order.order_number,order.customer_name,order.contact,order.service_type,order.details].join(' ').toLocaleLowerCase();
+    if(search&&!searchable.includes(search))return false;
+    if(statusFilter!=='all'&&order.status!==statusFilter)return false;
+    if(teamFilter!=='all'&&(management.assigned_team||'unassigned')!==teamFilter)return false;
+    const amount=Number(finance.amount_toman||0),paid=Number(finance.paid_toman||0);
+    const paymentState=amount<=paid&&amount>0?'paid':paid>0?'partial':'unpaid';
+    if(paymentFilter!=='all'&&paymentState!==paymentFilter)return false;
+    return true;
+  });
+  const countNode=document.getElementById('orderFilterCount');
+  if(countNode)countNode.textContent='نمایش '+filteredOrders.length+' از '+data.length+' سفارش';
+  filteredOrders.sort((a,b)=>{
+    if(sortMode==='newest')return new Date(b.created_at)-new Date(a.created_at);
+    if(sortMode==='oldest')return new Date(a.created_at)-new Date(b.created_at);
+    if(sortMode==='due'){
+      const da=a.delivery_due_at?new Date(a.delivery_due_at).getTime():Infinity;
+      const db=b.delivery_due_at?new Date(b.delivery_due_at).getTime():Infinity;
+      return da-db;
+    }
     const pa=priorityInfo(a,managementById.get(a.id)||{}).score;
     const pb=priorityInfo(b,managementById.get(b.id)||{}).score;
     return pb-pa || new Date(a.created_at)-new Date(b.created_at);
   });
-  data.forEach(order=>{
+  if(!filteredOrders.length){
+    const empty=node('p','هیچ سفارشی با فیلترهای انتخاب‌شده پیدا نشد.');
+    empty.className='panel muted';ordersNode.append(empty);
+  }
+  filteredOrders.forEach(order=>{
     const management=managementById.get(order.id)||{};
     const priority=priorityInfo(order,management);
     const card=document.createElement('article');card.className='order';
@@ -425,6 +488,16 @@ document.getElementById('logout').addEventListener('click',async()=>{
   await client.auth.signOut();await checkAdmin(null);
 });
 document.getElementById('refresh').addEventListener('click',loadOrders);
+document.getElementById('applyOrderFilters').addEventListener('click',()=>loadOrders({silent:true}));
+document.getElementById('orderSearch').addEventListener('keydown',event=>{if(event.key==='Enter')loadOrders({silent:true});});
+document.getElementById('resetOrderFilters').addEventListener('click',()=>{
+  document.getElementById('orderSearch').value='';
+  document.getElementById('orderStatusFilter').value='all';
+  document.getElementById('orderTeamFilter').value='all';
+  document.getElementById('orderPaymentFilter').value='all';
+  document.getElementById('orderSort').value='priority';
+  loadOrders({silent:true});
+});
 client.auth.getSession().then(({data})=>checkAdmin(data.session));
 client.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>checkAdmin(session))});
 </script>
