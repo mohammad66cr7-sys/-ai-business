@@ -25,6 +25,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 .chart-card{min-width:0;background:#101010;border:1px solid #ffffff20;border-radius:10px;padding:14px}
 .chart-card h3{font-size:14px;color:#e2bd68;margin:0 0 12px}
 .chart-card canvas{width:100%!important;max-height:280px}
+@media(max-width:640px){.wrap{width:96%;margin:12px auto}.panel,.order{padding:12px;margin:10px 0}.top{align-items:flex-start;gap:8px}.chart-grid{grid-template-columns:1fr!important}input,select,textarea{font-size:16px}.actions{gap:4px}}
 </style>
 <link rel="stylesheet" href="theme.css?v=5">
 </head>
@@ -54,6 +55,29 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
         <div class="chart-card"><h3>مقایسه مالی (تومان)</h3><canvas id="financeChart" height="220"></canvas></div>
       </div>
     </section>
+    
+    <section class="panel" id="profitPanel"><h2 class="gold">سود خالص و هزینه‌ها</h2><p id="profitSummary" class="muted">در حال محاسبه...</p></section>
+    <section class="panel" id="crmPanel"><h2 class="gold">مدیریت مشتریان (CRM)</h2><p class="muted">اطلاعات تماس، دسته‌بندی، برچسب‌ها و یادداشت داخلی هر مشتری؛ یادداشت‌ها فقط برای مدیر قابل مشاهده‌اند.</p><div id="crmCustomers" class="muted">در حال دریافت مشتریان...</div></section>
+    <section class="panel" id="servicePanel"><h2 class="gold">مدیریت خدمات و قیمت‌گذاری</h2>
+      <form id="serviceForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+        <label>نام خدمت<input id="newServiceName" required maxlength="120"></label>
+        <label>قیمت پایه (تومان)<input id="newServicePrice" inputmode="numeric" value="0" required></label>
+        <label>زمان تحویل (روز)<input id="newServiceDays" type="number" min="0" max="365" value="3" required></label>
+        <label>توضیحات<input id="newServiceDescription" maxlength="500"></label>
+        <button class="btn" type="submit">افزودن خدمت</button>
+      </form><div id="serviceList" class="muted"></div>
+    </section>
+    <section class="panel" id="discountPanel"><h2 class="gold">مدیریت کد تخفیف و پیشنهادها</h2>
+      <form id="discountForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+        <label>کد تخفیف<input id="discountNewCode" required maxlength="40"></label>
+        <label>نوع تخفیف<select id="discountNewType"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label>
+        <label>مقدار تخفیف<input id="discountNewValue" type="number" min="1" required></label>
+        <label>حداکثر استفاده<input id="discountNewMax" type="number" min="1" placeholder="بدون محدودیت"></label>
+        <label>توضیحات<input id="discountNewDescription" maxlength="300"></label>
+        <button class="btn" type="submit">ساخت کد تخفیف</button>
+      </form><div id="discountList" class="muted"></div>
+    </section>
+    <section class="panel" id="ratingsPanel"><h2 class="gold">نظرسنجی و امتیاز مشتریان</h2><div id="ratingsList" class="muted">در حال دریافت نظرها...</div></section>
     <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
     <section class="panel">
       <h2 class="gold">جست‌وجو و فیلتر سفارش‌ها</h2>
@@ -148,6 +172,99 @@ function parseMoneyInput(value){
   return normalized===''?0:Number(normalized);
 }
 function node(tag,text){const el=document.createElement(tag);el.textContent=text??'';return el}
+async function loadCRM(){
+  const root=document.getElementById('crmCustomers');if(!root)return;
+  const userIds=[...new Set((lastOrders||[]).map(o=>o.user_id).filter(Boolean))];
+  if(!userIds.length){root.textContent='هنوز مشتری ثبت‌شده‌ای وجود ندارد.';return;}
+  const [profiles,crm]=await Promise.all([
+    client.from('customer_profiles').select('*').in('user_id',userIds),
+    client.from('customer_crm').select('*').in('user_id',userIds)
+  ]);
+  if(profiles.error||crm.error){root.textContent='دریافت اطلاعات CRM ناموفق بود.';return;}
+  const pMap=new Map((profiles.data||[]).map(x=>[x.user_id,x])),cMap=new Map((crm.data||[]).map(x=>[x.user_id,x]));
+  root.replaceChildren();
+  for(const uid of userIds){
+    const orders=lastOrders.filter(o=>o.user_id===uid),p=pMap.get(uid)||{},c=cMap.get(uid)||{};
+    const card=document.createElement('article');card.className='order';
+    card.append(node('h3',p.full_name||orders[0].customer_name||'مشتری'),node('p','شناسه حساب: '+uid),node('p','تعداد سفارش: '+orders.length));
+    const phone=document.createElement('input');phone.placeholder='شماره تماس';phone.value=p.phone||orders[0].contact||'';
+    const company=document.createElement('input');company.placeholder='نام کسب‌وکار';company.value=p.company_name||'';
+    const city=document.createElement('input');city.placeholder='شهر';city.value=p.city||'';
+    const segment=document.createElement('select');
+    [['regular','عادی'],['new','جدید'],['vip','ویژه'],['inactive','غیرفعال']].forEach(([v,l])=>segment.add(new Option(l,v)));
+    segment.value=c.segment||'regular';
+    const tags=document.createElement('input');tags.placeholder='برچسب‌ها با ویرگول جدا شوند';tags.value=(c.tags||[]).join(', ');
+    const notes=document.createElement('textarea');notes.placeholder='یادداشت داخلی مدیر (محرمانه)';notes.value=c.admin_notes||'';
+    const save=document.createElement('button');save.className='btn';save.type='button';save.textContent='ذخیره اطلاعات مشتری';
+    save.addEventListener('click',async()=>{
+      save.disabled=true;
+      const {error:pe}=await client.from('customer_profiles').upsert({user_id:uid,full_name:p.full_name||orders[0].customer_name||'',phone:phone.value.trim(),company_name:company.value.trim(),city:city.value.trim(),contact_preference:p.contact_preference||'email',updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      const {error:ce}=await client.from('customer_crm').upsert({user_id:uid,segment:segment.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),admin_notes:notes.value,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      save.disabled=false;status(pe||ce?'ذخیره CRM ناموفق بود: '+(pe||ce).message:'اطلاعات مشتری ذخیره شد.',!!(pe||ce));
+    });
+    card.append(node('label','تماس'),phone,node('label','کسب‌وکار'),company,node('label','شهر'),city,node('label','دسته‌بندی مشتری'),segment,node('label','برچسب‌ها'),tags,node('label','یادداشت محرمانه'),notes,save);
+    root.append(card);
+  }
+}
+async function loadServiceCatalog(){
+  const root=document.getElementById('serviceList');if(!root)return;
+  const {data,error}=await client.from('service_catalog').select('*').order('name');
+  if(error){root.textContent='دریافت خدمات ناموفق بود: '+error.message;return;}
+  root.replaceChildren();
+  (data||[]).forEach(s=>{
+    const row=document.createElement('div');row.className='order';
+    const name=document.createElement('input');name.value=s.name;name.maxLength=120;
+    const desc=document.createElement('input');desc.value=s.description||'';desc.placeholder='توضیحات';
+    const price=document.createElement('input');price.inputMode='numeric';price.value=String(s.base_price_toman);
+    const days=document.createElement('input');days.type='number';days.min='0';days.value=String(s.delivery_days);
+    const active=document.createElement('input');active.type='checkbox';active.checked=s.active;active.style.width='auto';
+    const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='ذخیره خدمت';
+    save.addEventListener('click',async()=>{
+      const amount=parseMoneyInput(price.value),duration=Number(days.value);
+      if(!name.value.trim()||!Number.isSafeInteger(amount)||amount<0||!Number.isInteger(duration)||duration<0){status('اطلاعات خدمت معتبر نیست.',true);return;}
+      save.disabled=true;
+      const {error}=await client.from('service_catalog').update({name:name.value.trim(),description:desc.value.trim(),base_price_toman:amount,delivery_days:duration,active:active.checked,updated_at:new Date().toISOString()}).eq('id',s.id);
+      save.disabled=false;status(error?'ذخیره خدمت ناموفق بود: '+error.message:'خدمت به‌روزرسانی شد.',!!error);
+    });
+    row.append(name,desc,price,days,node('label','فعال'),active,save);root.append(row);
+  });
+}
+async function loadDiscountCodes(){
+  const root=document.getElementById('discountList');if(!root)return;
+  const {data,error}=await client.from('discount_codes').select('*').order('created_at',{ascending:false});
+  if(error){root.textContent='دریافت کدها ناموفق بود: '+error.message;return;}
+  root.replaceChildren();
+  (data||[]).forEach(c=>{
+    const row=document.createElement('article');row.className='order';
+    row.append(node('strong',c.code+' — '+(c.discount_type==='percent'?c.discount_value+'٪':Number(c.discount_value).toLocaleString('fa-IR')+' تومان')),node('p','استفاده: '+c.uses_count+(c.max_uses?' از '+c.max_uses:' نامحدود')+' • '+(c.active?'فعال':'غیرفعال')));
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='btn';toggle.textContent=c.active?'غیرفعال‌کردن':'فعال‌کردن';
+    toggle.addEventListener('click',async()=>{const {error}=await client.from('discount_codes').update({active:!c.active}).eq('id',c.id);if(error){status('تغییر کد ناموفق بود: '+error.message,true);return;}await loadDiscountCodes();});
+    row.append(toggle);root.append(row);
+  });
+}
+async function loadRatings(){
+  const root=document.getElementById('ratingsList');if(!root)return;
+  const {data,error}=await client.from('order_ratings').select('order_id,user_id,rating,comment,created_at').order('created_at',{ascending:false}).limit(100);
+  if(error){root.textContent='دریافت نظرها ناموفق بود: '+error.message;return;}
+  root.replaceChildren();
+  if(!data?.length){root.textContent='هنوز نظری ثبت نشده است.';return;}
+  data.forEach(r=>{
+    const order=lastOrders.find(o=>o.id===r.order_id);
+    const card=document.createElement('article');card.className='order';
+    card.append(node('strong','امتیاز '+r.rating+' از ۵'),node('p','مشتری: '+(order?.customer_name||r.user_id)),node('p','سفارش: '+(order?.order_number||r.order_id)),node('p',r.comment||'بدون متن'),node('small',new Date(r.created_at).toLocaleString('fa-IR')));
+    root.append(card);
+  });
+}
+async function updateProfitSummary(){
+  const root=document.getElementById('profitSummary');if(!root)return;
+  const {data,error}=await client.from('order_costs').select('order_id,amount_toman');
+  if(error){root.textContent='محاسبه هزینه‌ها ممکن نشد: '+error.message;return;}
+  const costsByOrder=new Map();(data||[]).forEach(x=>costsByOrder.set(x.order_id,(costsByOrder.get(x.order_id)||0)+Number(x.amount_toman||0)));
+  let revenue=0,discount=0,costs=0;
+  lastOrders.forEach(o=>{const f=lastFinanceById.get(o.id)||{};revenue+=Number(f.amount_toman||0);discount+=Number(f.discount_toman||0);costs+=costsByOrder.get(o.id)||0;});
+  const net=revenue-discount-costs;
+  root.textContent='مبلغ کل ثبت‌شده: '+revenue.toLocaleString('fa-IR')+' تومان • تخفیف‌ها: '+discount.toLocaleString('fa-IR')+' تومان • هزینه‌ها: '+costs.toLocaleString('fa-IR')+' تومان • سود خالص برآوردی: '+net.toLocaleString('fa-IR')+' تومان';
+}
 function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const root=document.getElementById('dashboardStats');
   if(!root)return;
@@ -262,6 +379,7 @@ async function checkAdmin(session){
   if(!allowed){loginBox.hidden=false;status('این حساب دسترسی مدیریت ندارد.',true);await client.auth.signOut();adminUser=null;return}
   document.getElementById('adminEmail').textContent=adminUser.email||'مدیر';
   await loadOrders();
+  await Promise.all([loadCRM(),loadServiceCatalog(),loadDiscountCodes(),loadRatings()]);
   startOrderPolling();
   startSupportRealtime();
 }
@@ -424,16 +542,16 @@ async function loadOrders(options={}){
   if(!adminUser||adminUser.app_metadata?.role!=='admin')return;
   if(!options.silent)status('در حال دریافت سفارش‌ها...');
   const {data,error}=await client.from('orders')
-    .select('id,order_number,customer_name,contact,service_type,details,status,customer_update,created_at,delivery_due_at')
+    .select('id,user_id,order_number,customer_name,contact,service_type,details,status,customer_update,discount_code,created_at,delivery_due_at')
     .order('created_at',{ascending:false});
   if(error){status('دریافت سفارش‌ها انجام نشد.',true);return}
   const currentIds=new Set((data||[]).map(o=>o.id));
   knownOrderIds=currentIds;
   ordersNode.replaceChildren();
-  if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);if(window.Chart)renderAnalytics([],new Map());await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
+  if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);if(window.Chart)renderAnalytics([],new Map());await loadSupportInbox();await updateProfitSummary();await loadCRM();await loadRatings();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
-  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
+  const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status,discount_toman');
   if(financeError){status('گزارش مالی دریافت نشد؛ دسترسی مدیر به اطلاعات مالی را بررسی کنید.',true);return}
   const managementById=new Map((managementRows||[]).map(item=>[item.order_id,item]));
   const financeById=new Map((financeRows||[]).map(item=>[item.order_id,item]));
@@ -447,6 +565,7 @@ async function loadOrders(options={}){
   renderStats(data,managementById,financeById);
   renderAnalytics(data,financeById);
   renderTeamPerformance(data,managementById,completionTimeById);
+  await updateProfitSummary();
   const filteredOrders=getFilteredOrders(data,managementById,financeById);
   const countNode=document.getElementById('orderFilterCount');
   if(countNode)countNode.textContent='نمایش '+filteredOrders.length+' از '+data.length+' سفارش';
@@ -512,6 +631,10 @@ async function loadOrders(options={}){
     const amountInput=document.createElement('input');amountInput.type='text';amountInput.inputMode='numeric';amountInput.autocomplete='off';amountInput.placeholder='مثلاً ۵۰۰۰۰۰';amountInput.value=String(finance.amount_toman||0);
     const paidLabel=node('label','مبلغ دریافت‌شده (تومان)');
     const paidInput=document.createElement('input');paidInput.type='text';paidInput.inputMode='numeric';paidInput.autocomplete='off';paidInput.placeholder='مبلغ دریافت‌شده';paidInput.value=String(finance.paid_toman||0);
+    const discountLabel=node('label','مبلغ تخفیف تأییدشده (تومان)');
+    const discountInput=document.createElement('input');discountInput.type='text';discountInput.inputMode='numeric';discountInput.value=String(finance.discount_toman||0);
+    const discountCodeHint=node('p',order.discount_code?'کد واردشده مشتری: '+order.discount_code+' — هنگام ذخیره اعتبار آن بررسی می‌شود.':'کدی از سوی مشتری ثبت نشده است.');
+    discountCodeHint.className='muted';
     const paymentState=node('p','');
     paymentState.className='muted';
     function updatePaymentState(){
@@ -573,6 +696,20 @@ async function loadOrders(options={}){
         status('مبالغ را به‌صورت عدد صحیح و معتبر وارد کنید؛ مبلغ دریافتی نباید از مبلغ کل بیشتر باشد.',true);
         paidInput.focus();return;
       }
+      let discount=parseMoneyInput(discountInput.value);
+      const submittedCode=String(order.discount_code||'').trim().toUpperCase();
+      let coupon=null;
+      if(submittedCode){
+        const {data:found,error:couponError}=await client.from('discount_codes').select('*').eq('code',submittedCode).eq('active',true).maybeSingle();
+        if(couponError||!found){status('کد تخفیف معتبر یا فعال نیست.',true);return;}
+        const now=Date.now();
+        if((found.starts_at&&new Date(found.starts_at).getTime()>now)||(found.expires_at&&new Date(found.expires_at).getTime()<now)||(found.max_uses!==null&&found.uses_count>=found.max_uses)){status('کد تخفیف منقضی شده یا سقف استفاده آن تکمیل است.',true);return;}
+        coupon=found;
+        discount=found.discount_type==='percent'?Math.floor(amount*Number(found.discount_value)/100):Number(found.discount_value);
+        discount=Math.min(amount,Math.max(0,discount));
+        discountInput.value=String(discount);
+      }
+      if(!Number.isSafeInteger(discount)||discount<0||discount>amount||paid>amount-discount){status('تخفیف و مبلغ دریافتی باید معتبر باشند و دریافتی از مبلغ پس از تخفیف بیشتر نشود.',true);return;}
       save.disabled=true;
       status('در حال ذخیره تغییرات...');
       const {error:managementSaveError}=await client.from('order_management').upsert({
@@ -580,9 +717,13 @@ async function loadOrders(options={}){
       },{onConflict:'order_id'});
       if(managementSaveError){save.disabled=false;status(managementSaveError.message||'ذخیره اطلاعات داخلی انجام نشد.',true);return}
       const {error:financeSaveError}=await client.from('order_finance').upsert({
-        order_id:order.id,amount_toman:amount,paid_toman:paid
+        order_id:order.id,amount_toman:amount,paid_toman:paid,discount_toman:discount
       },{onConflict:'order_id'});
       if(financeSaveError){save.disabled=false;status(financeSaveError.message||'ذخیره اطلاعات مالی انجام نشد.',true);return}
+      if(coupon && coupon.code!==String(order.discount_code||'').trim().toUpperCase()){
+        const {error:useError}=await client.from('discount_codes').update({uses_count:Number(coupon.uses_count)+1}).eq('id',coupon.id);
+        if(useError){save.disabled=false;status('ثبت استفاده از کد تخفیف ناموفق بود: '+useError.message,true);return;}
+      }
       const {error:updateError}=await client.from('orders').update({
         status:select.value,customer_update:customer.value,delivery_due_at:deliveryDueAt?deliveryDueAt.toISOString():null
       }).eq('id',order.id);
@@ -591,11 +732,64 @@ async function loadOrders(options={}){
       updateQualityHint();
       status('✓ تغییرات سفارش و پیام مشتری با موفقیت ذخیره شد.');
     });
-    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,paymentState,internalLabel,internal,customerLabel,customer,customerMessageHint,save);
+    card.append(deliveryLabel,deliveryInput,deliveryHint,node('p','وضعیت سفارش'),select,node('p','تیم مسئول'),suggestion,team,node('p','کنترل کیفیت'),quality,qualityHint,financeLabel,amountInput,paidLabel,paidInput,discountLabel,discountInput,discountCodeHint,paymentState,internalLabel,internal,customerLabel,customer,customerMessageHint,save);
+    const detail=document.createElement('details');detail.style.cssText='margin-top:14px;padding:12px;background:#0c0c0c;border:1px solid #ffffff20;border-radius:8px';
+    const detailTitle=node('summary','جزئیات کامل سفارش، تاریخچه و هزینه‌ها');detailTitle.style.cursor='pointer';detailTitle.style.color='#e2bd68';detail.append(detailTitle);
+    detail.addEventListener('toggle',async()=>{
+      if(!detail.open||detail.dataset.loaded==='yes')return;
+      detail.dataset.loaded='yes';
+      const historyBox=node('div','در حال دریافت تاریخچه...');detail.append(historyBox);
+      const [hist,costRows]=await Promise.all([
+        client.from('order_status_history').select('old_status,new_status,changed_at').eq('order_id',order.id).order('changed_at',{ascending:true}),
+        client.from('order_costs').select('id,description,amount_toman,created_at').eq('order_id',order.id).order('created_at',{ascending:false})
+      ]);
+      historyBox.replaceChildren(node('strong','تاریخچه تغییر وضعیت'));
+      if(hist.error)historyBox.append(node('p','دریافت تاریخچه ناموفق بود.'));
+      else if(!hist.data?.length)historyBox.append(node('p','تاریخچه‌ای ثبت نشده است.'));
+      else hist.data.forEach(h=>historyBox.append(node('p',(h.old_status||'شروع')+' ← '+h.new_status+' • '+new Date(h.changed_at).toLocaleString('fa-IR'))));
+      const costsBox=document.createElement('div');costsBox.style.marginTop='12px';
+      costsBox.append(node('strong','هزینه‌های این سفارش'));
+      const costsTotal=(costRows.data||[]).reduce((sum,c)=>sum+Number(c.amount_toman||0),0);
+      (costRows.data||[]).forEach(c=>costsBox.append(node('p',c.description+' — '+Number(c.amount_toman).toLocaleString('fa-IR')+' تومان')));
+      const net=Number(finance.amount_toman||0)-Number(finance.discount_toman||0)-costsTotal;
+      costsBox.append(node('p','جمع هزینه: '+costsTotal.toLocaleString('fa-IR')+' تومان • سود خالص برآوردی سفارش: '+net.toLocaleString('fa-IR')+' تومان'));
+      const costDescription=document.createElement('input');costDescription.placeholder='شرح هزینه جدید';
+      const costAmount=document.createElement('input');costAmount.inputMode='numeric';costAmount.placeholder='مبلغ هزینه (تومان)';
+      const addCost=document.createElement('button');addCost.type='button';addCost.className='btn';addCost.textContent='ثبت هزینه';
+      addCost.addEventListener('click',async()=>{
+        const value=parseMoneyInput(costAmount.value);
+        if(!costDescription.value.trim()||!Number.isSafeInteger(value)||value<0){status('شرح و مبلغ هزینه را درست وارد کنید.',true);return;}
+        addCost.disabled=true;
+        const {error}=await client.from('order_costs').insert({order_id:order.id,description:costDescription.value.trim(),amount_toman:value});
+        addCost.disabled=false;
+        if(error){status('ثبت هزینه ناموفق بود: '+error.message,true);return;}
+        detail.dataset.loaded='';detail.replaceChildren(detailTitle);detail.open=true;detail.dispatchEvent(new Event('toggle'));
+        await updateProfitSummary();
+      });
+      costsBox.append(costDescription,costAmount,addCost);detail.append(costsBox);
+    });
+    card.append(detail);
     ordersNode.append(card);
   });
   if(!options.silent)status('تعداد سفارش‌ها: '+data.length);
 }
+
+document.getElementById('serviceForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const name=document.getElementById('newServiceName').value.trim(),price=parseMoneyInput(document.getElementById('newServicePrice').value),days=Number(document.getElementById('newServiceDays').value),description=document.getElementById('newServiceDescription').value.trim();
+  if(!name||!Number.isSafeInteger(price)||price<0||!Number.isInteger(days)||days<0){status('اطلاعات خدمت معتبر نیست.',true);return;}
+  const {error}=await client.from('service_catalog').insert({name,description,base_price_toman:price,delivery_days:days,active:true});
+  if(error){status('افزودن خدمت ناموفق بود: '+error.message,true);return;}
+  event.target.reset();document.getElementById('newServicePrice').value='0';document.getElementById('newServiceDays').value='3';await loadServiceCatalog();status('خدمت جدید اضافه شد.');
+});
+document.getElementById('discountForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const code=document.getElementById('discountNewCode').value.trim().toUpperCase(),type=document.getElementById('discountNewType').value,value=Number(document.getElementById('discountNewValue').value),maxRaw=document.getElementById('discountNewMax').value,description=document.getElementById('discountNewDescription').value.trim();
+  if(!/^[A-Z0-9_-]{3,40}$/.test(code)||!Number.isInteger(value)||value<1||(type==='percent'&&value>100)){status('کد یا مقدار تخفیف معتبر نیست.',true);return;}
+  const {error}=await client.from('discount_codes').insert({code,discount_type:type,discount_value:value,max_uses:maxRaw?Number(maxRaw):null,description,active:true});
+  if(error){status('ساخت کد تخفیف ناموفق بود: '+error.message,true);return;}
+  event.target.reset();await loadDiscountCodes();status('کد تخفیف ساخته شد.');
+});
 document.getElementById('login').addEventListener('click',async()=>{
   const email=document.getElementById('email').value.trim();
   const password=document.getElementById('password').value;
