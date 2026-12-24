@@ -354,6 +354,27 @@ const myOrders = document.getElementById('myOrders');
 let currentUser = null;
 let knownCustomerOrders = null;
 let customerOrderPollTimer = null;
+let customerSupportRealtimeChannel=null;
+let customerSupportRefreshTimer=null;
+function stopCustomerSupportRealtime(){
+  if(customerSupportRefreshTimer)clearTimeout(customerSupportRefreshTimer);
+  customerSupportRefreshTimer=null;
+  if(customerSupportRealtimeChannel)supabaseClient.removeChannel(customerSupportRealtimeChannel);
+  customerSupportRealtimeChannel=null;
+}
+function startCustomerSupportRealtime(){
+  stopCustomerSupportRealtime();
+  if(!currentUser)return;
+  const refresh=()=>{
+    if(document.hidden)return;
+    if(customerSupportRefreshTimer)clearTimeout(customerSupportRefreshTimer);
+    customerSupportRefreshTimer=setTimeout(()=>{if(currentUser)loadCustomerSupport();},400);
+  };
+  customerSupportRealtimeChannel=supabaseClient.channel('customer-support-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_messages'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},refresh)
+    .subscribe();
+}
 function stopCustomerOrderPolling(){if(customerOrderPollTimer)clearInterval(customerOrderPollTimer);customerOrderPollTimer=null;knownCustomerOrders=null;}
 function startCustomerOrderPolling(){
   stopCustomerOrderPolling();
@@ -511,8 +532,10 @@ async function updateSession(session) {
     await loadMyOrders();
     await loadCustomerSupport();
     startCustomerOrderPolling();
+    startCustomerSupportRealtime();
   } else {
     stopCustomerOrderPolling();
+    stopCustomerSupportRealtime();
     myOrders.replaceChildren();
     message.textContent = '';
   }
