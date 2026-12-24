@@ -356,7 +356,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 </footer>
 <div id="imageModal" aria-label="نمایش بزرگ تصویر" role="dialog" aria-modal="true"><button type="button" aria-label="بستن">×</button><img src="" alt="نمایش بزرگ نمونه‌کار"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script>
 const SUPABASE_URL = 'https://nyrgcjjqlcfsbsowsamw.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_jVnscujZY-NeNHg4RpTJ2Q_jHfHWlcm';
@@ -369,7 +369,6 @@ const authForm = document.getElementById('authForm');
 const signedInBox = document.getElementById('signedInBox');
 const myOrders = document.getElementById('myOrders');
 let currentUser = null;
-let knownCustomerOrders = null;
 let customerOrderPollTimer = null;
 let customerSupportRealtimeChannel=null;
 let customerSupportRefreshTimer=null;
@@ -464,19 +463,6 @@ async function loadMyOrders(options={}) {
     myOrders.replaceChildren(safeText('p','دریافت سفارش‌ها انجام نشد. دوباره وارد حساب شوید یا بعداً تلاش کنید.','account-hint'));
     return;
   }
-  const previous=knownCustomerOrders;
-  const current=new Map((data||[]).map(order=>[order.id,{status:order.status,customer_update:order.customer_update||'',delivery_due_at:order.delivery_due_at||null,order_number:order.order_number,service_type:order.service_type}]));
-  const alerts=[];
-  if(previous){
-    (data||[]).forEach(order=>{
-      const old=previous.get(order.id);
-      if(!old){alerts.push('سفارش جدید شما با شماره '+order.order_number+' ثبت شد.');return;}
-      if(old.status!==order.status)alerts.push('وضعیت سفارش شماره '+order.order_number+' تغییر کرد: '+({new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'}[order.status]||order.status));
-      if(old.customer_update!==(order.customer_update||'') && order.customer_update)alerts.push('پیام جدید مدیریت برای سفارش شماره '+order.order_number+': '+order.customer_update);
-      if(old.delivery_due_at!==(order.delivery_due_at||null)&&order.delivery_due_at)alerts.push('زمان تحویل سفارش شماره '+order.order_number+' تعیین یا تغییر کرد: '+new Date(order.delivery_due_at).toLocaleString('fa-IR'));
-    });
-  }
-  knownCustomerOrders=current;
   const historyByOrder=new Map();
   if(data && data.length){
     const {data:historyRows,error:historyError}=await supabaseClient.from('order_status_history').select('order_id,old_status,new_status,changed_at').in('order_id',data.map(order=>order.id)).order('changed_at',{ascending:false});
@@ -488,12 +474,6 @@ async function loadMyOrders(options={}) {
     (ratingRows||[]).forEach(r=>ratingByOrder.set(r.order_id,r));
   }
   myOrders.replaceChildren();
-  if(alerts.length){
-    const notice=safeText('div','🔔 '+alerts.join(' | '),'account-hint');
-    notice.style.cssText='padding:12px;margin:8px 0 14px;border:1px solid var(--gold);border-radius:8px;color:var(--gold);background:#17130a';
-    myOrders.append(notice);
-    if('Notification' in window && Notification.permission==='granted')new Notification('به‌روزرسانی سفارش‌های شما',{body:alerts.join(' | ')});
-  }
   if (!data || !data.length) {
     myOrders.append(safeText('p','هنوز سفارشی برای این حساب ثبت نشده است.','account-hint'));
     return;
