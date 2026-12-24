@@ -68,3 +68,82 @@ details summary{color:var(--gold2);font-weight:800;cursor:pointer}
  table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* ===== Signature homepage + refined admin finish ===== */
+.hero{
+ min-height:760px!important;display:flex!important;align-items:center!important;position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ background-color:#070706!important;
+ background-image:linear-gradient(90deg,rgba(5,5,5,.97) 0%,rgba(5,5,5,.82) 38%,rgba(5,5,5,.35) 72%,rgba(5,5,5,.52) 100%),linear-gradient(0deg,#070706 0%,transparent 34%,rgba(0,0,0,.2) 100%),url('33c6b037-7feb-4eb8-861b-d4aa44f89d98.jpg')!important;
+ background-position:center,center,center 46%!important;background-size:cover!important;background-repeat:no-repeat!important;
+ border-bottom:1px solid rgba(216,180,91,.38)!important;
+}
+.hero:before{content:"";position:absolute;inset:7% 4%;z-index:-1;border:1px solid rgba(232,202,130,.18);border-radius:28px;pointer-events:none;box-shadow:inset 0 0 80px rgba(0,0,0,.25)}
+.hero:after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 75% 42%,rgba(220,177,76,.17),transparent 38%),linear-gradient(0deg,#070706 0%,transparent 28%);pointer-events:none}
+.hero-content{width:min(1180px,91%)!important;max-width:1180px!important;margin:auto!important;padding:130px 0 145px!important;position:relative!important;animation:luxRise .9s cubic-bezier(.2,.8,.2,1) both}
+.hero .tag{font-size:11px!important;letter-spacing:3px!important;padding:8px 17px!important;color:#f5dfa4!important;background:rgba(15,13,8,.68)!important;border:1px solid rgba(232,202,130,.52)!important;box-shadow:0 0 30px rgba(216,180,91,.12)!important}
+.hero h1{max-width:780px!important;font-size:clamp(42px,6.8vw,82px)!important;line-height:1.35!important;margin:28px 0 20px!important;font-weight:900!important;letter-spacing:-1.6px!important;color:#fff!important;text-shadow:0 12px 45px #000!important}
+.hero h1 span{background:linear-gradient(100deg,#fff1bf 0%,#d8b45b 45%,#fff0bd 85%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 5px 22px rgba(216,180,91,.18))}
+.hero p{max-width:630px!important;font-size:clamp(15px,1.7vw,19px)!important;line-height:2.2!important;color:#e3ddcf!important}
+.hero .btn{margin-top:34px!important;padding:15px 34px!important;min-width:190px;text-align:center;border-radius:999px!important;background:linear-gradient(120deg,#f7e7b0,#d2aa51 55%,#a77b2d)!important;color:#171108!important;box-shadow:0 12px 38px rgba(201,157,63,.3),inset 0 1px 0 #fff8!important}
+.hero .btn:after{content:"  ↗";font-size:15px}
+section{padding:100px 0!important}
+section.about,#process,#contact{background:linear-gradient(135deg,rgba(19,17,12,.98),rgba(8,8,7,.98))!important;border-top:1px solid rgba(216,180,91,.1);border-bottom:1px solid rgba(216,180,91,.1)}
+#services,#benefits,#pricing,#faq{background:radial-gradient(ellipse at 50% 0%,rgba(216,180,91,.055),transparent 55%)!important}
+.section-title{margin-bottom:52px!important}
+.section-title h2{font-size:clamp(26px,3vw,39px)!important;font-weight:900!important}
+.section-title .line,.line{height:2px!important;width:76px!important;background:linear-gradient(90deg,#9b7830,#f5dfa4,#9b7830)!important;box-shadow:0 0 18px rgba(216,180,91,.32)}
+.grid{gap:22px!important}
+.card,.benefit,.step,.pricing{position:relative;overflow:hidden;background:linear-gradient(145deg,#19170f 0%,#11110f 55%,#0b0b0a 100%)!important;border:1px solid rgba(216,180,91,.2)!important;border-radius:20px!important}
+.card:before,.benefit:before,.step:before,.pricing:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(244,223,155,.7),transparent);opacity:.6;pointer-events:none}
+.card-body{padding:28px!important}
+.card h3,.benefit h3,.step h3,.pricing h3{color:#f0d99b!important;font-weight:800!important}
+.card p,.benefit p,.step p,.pricing li{color:#bdb5a3!important;line-height:2.05!important}
+.icon{color:#e5c777!important;text-shadow:0 0 24px rgba(216,180,91,.22)}
+.pricing{padding:30px!important}
+.pricing.featured{border-color:rgba(244,223,155,.72)!important;background:linear-gradient(145deg,#29200e,#14120d 58%,#0b0b0a)!important;box-shadow:0 20px 60px rgba(160,118,35,.14)!important}
+.pricing.featured:after{content:"پیشنهاد ویژه";position:absolute;top:17px;left:-32px;transform:rotate(-35deg);background:linear-gradient(90deg,#f2d98d,#b58a37);color:#171108;padding:3px 36px;font-size:10px;font-weight:900}
+.number{color:#e7ca7b!important;font-size:36px!important}
+.about-grid{gap:58px!important}
+.about-grid img{border:1px solid rgba(216,180,91,.36)!important;box-shadow:0 25px 65px rgba(0,0,0,.5),0 0 32px rgba(216,180,91,.08)!important;min-height:350px}
+.account-box,form{background:linear-gradient(145deg,#1b180f,#10100e)!important;border:1px solid rgba(216,180,91,.36)!important;border-radius:22px!important;box-shadow:0 22px 65px rgba(0,0,0,.4)!important}
+.account-box{padding:30px!important}
+.account-box h3{color:#f0d99b!important}
+.my-order{background:#0b0b09!important;border:1px solid rgba(216,180,91,.2)!important;border-radius:14px!important;padding:18px!important}
+.faq-item{background:linear-gradient(145deg,#19170f,#10100e)!important;border-color:rgba(216,180,91,.2)!important;border-radius:16px!important}
+.faq-item summary{color:#f0d99b!important}
+header{background:rgba(6,6,5,.92)!important;border-bottom:1px solid rgba(216,180,91,.32)!important}
+.nav{min-height:82px}
+.logo{color:#f1d997!important;font-size:22px!important}
+nav a{font-weight:600;transition:color .2s,transform .2s}
+nav a:hover{transform:translateY(-1px)}
+/* Admin workspace */
+body:has(.wrap){background:radial-gradient(ellipse at 50% -10%,rgba(216,180,91,.14),transparent 42%),#070707!important}
+.wrap{width:min(1240px,94%)!important;margin:30px auto!important}
+.wrap>h1,.wrap h1{font-family:'Vazirmatn',Tahoma,sans-serif!important;font-size:clamp(27px,4vw,40px)!important;color:#f4dfa4!important;letter-spacing:-.5px}
+.panel,.order,.stat,.chart-card{background:linear-gradient(145deg,#19170f,#10100e 65%,#0b0b0a)!important;border:1px solid rgba(216,180,91,.22)!important;border-radius:18px!important;box-shadow:0 15px 42px rgba(0,0,0,.28)!important}
+.stat{padding:18px!important}
+.stat strong{color:#f0d99b!important;font-size:27px!important}
+.stat span,.muted{color:#b8ae98!important}
+.order{padding:22px!important}
+.order h3,.chart-card h3{color:#f0d99b!important}
+.status{color:#e7ca7b!important}
+.wrap button,.wrap .btn{border-radius:999px!important;padding:10px 18px!important}
+.wrap input,.wrap select,.wrap textarea{border-radius:12px!important;background:#0a0a08!important;border-color:rgba(216,180,91,.25)!important}
+.wrap table th{background:#211b10!important;color:#f3dda0!important}
+.wrap table td{background:#12110e!important;color:#e8dfcd!important}
+@keyframes luxRise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){
+ .hero{min-height:640px!important;background-position:center,center,58% center!important}
+ .hero-content{padding:100px 0 115px!important}
+ section{padding:72px 0!important}
+ .about-grid{gap:28px!important}
+ .about-grid img{min-height:240px;height:260px!important}
+}
+@media(max-width:520px){
+ .hero{min-height:590px!important;background-position:center,center,62% center!important}
+ .hero h1{font-size:clamp(36px,10vw,50px)!important;letter-spacing:-.8px!important}
+ .hero .btn{width:auto!important}
+ .card-body{padding:22px!important}
+ .account-box,form{padding:19px!important}
+}
