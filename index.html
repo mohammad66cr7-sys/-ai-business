@@ -335,9 +335,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <option>هوش مصنوعی و اتوماسیون</option>
 <option>سایر خدمات</option>
 </select>
-<label for="discountCode">کد تخفیف (اختیاری)</label>
-<input id="discountCode" maxlength="40" placeholder="کد تخفیف، در صورت داشتن">
-<small class="account-hint">کد تخفیف پس از بررسی و تأیید مدیریت روی مبلغ سفارش اعمال می‌شود.</small>
 <label for="details">توضیحات پروژه</label>
 <textarea id="details" required minlength="5" maxlength="5000" placeholder="درباره نیاز و انتظارات خود توضیح دهید..."></textarea>
 <div class="form-actions"><button class="btn" type="submit">ثبت امن درخواست</button></div>
@@ -442,7 +439,6 @@ function buildOrderPayload() {
     customer_name: document.getElementById('name').value.trim(),
     contact: document.getElementById('contactInfo').value.trim(),
     service_type: document.getElementById('service').value,
-    discount_code: document.getElementById('discountCode').value.trim().toUpperCase() || null,
     details: document.getElementById('details').value.trim()
   };
 }
