@@ -21,6 +21,10 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 .stat-note{grid-column:1/-1;color:#bbb;font-size:12px;padding:4px 2px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .status{color:#e2bd68;font-size:13px;min-height:24px}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.chart-card{min-width:0;background:#101010;border:1px solid #ffffff20;border-radius:10px;padding:14px}
+.chart-card h3{font-size:14px;color:#e2bd68;margin:0 0 12px}
+.chart-card canvas{width:100%!important;max-height:280px}
 </style>
 <link rel="stylesheet" href="theme.css?v=5">
 </head>
@@ -41,6 +45,15 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
     <button class="btn" id="exportOrders" type="button" disabled>خروجی Excel سفارش‌های فیلترشده</button>
     <p class="muted">فایل Excel فقط سفارش‌های مطابق فیلترهای فعال را شامل می‌شود؛ یادداشت داخلی مدیر صادر نمی‌شود.</p>
     <section id="dashboardStats" class="stats" aria-label="گزارش عملکرد"></section>
+    <section class="panel" id="analyticsPanel">
+      <h2 class="gold">تحلیل آماری سفارش‌ها</h2>
+      <p class="muted">نمودارها بر اساس اطلاعات بارگذاری‌شده و آخرین به‌روزرسانی پنل محاسبه می‌شوند.</p>
+      <div class="chart-grid">
+        <div class="chart-card"><h3>وضعیت سفارش‌ها</h3><canvas id="statusChart" height="220"></canvas></div>
+        <div class="chart-card"><h3>روند ثبت سفارش در ۶ ماه اخیر</h3><canvas id="monthlyChart" height="220"></canvas></div>
+        <div class="chart-card"><h3>مقایسه مالی (تومان)</h3><canvas id="financeChart" height="220"></canvas></div>
+      </div>
+    </section>
     <section class="panel"><h2 class="gold">گزارش عملکرد تیم‌ها</h2><p class="muted">آمار بر اساس تیم تخصیص‌یافته و وضعیت سفارش‌ها محاسبه می‌شود.</p><div id="teamPerformance" class="stats"></div></section>
     <section class="panel">
       <h2 class="gold">جست‌وجو و فیلتر سفارش‌ها</h2>
@@ -82,6 +95,7 @@ label{font-size:13px;color:#ddd}.actions{display:flex;gap:8px;flex-wrap:wrap}
 <div id="orders"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const client=window.supabase.createClient(
@@ -100,6 +114,7 @@ let supportRefreshTimer=null;
 let lastOrders=[];
 let lastManagementById=new Map();
 let lastFinanceById=new Map();
+let analyticsCharts={};
 function stopSupportRealtime(){
   if(supportRefreshTimer)clearTimeout(supportRefreshTimer);
   supportRefreshTimer=null;
@@ -168,6 +183,42 @@ function renderStats(orders,managementById=new Map(),financeById=new Map()){
   const note=node('p',top.length?'پرتقاضاترین خدمات: '+top.map(([name,total])=>name+' ('+total+')').join(' • '):'با ثبت سفارش‌ها، گزارش خدمات اینجا نمایش داده می‌شود.');
   note.className='stat-note';root.append(note);
 }
+
+function renderAnalytics(orders,financeById){
+  if(!window.Chart)return;
+  const statusLabels={new:'جدید',reviewing:'در حال بررسی',in_progress:'در حال انجام',completed:'تکمیل‌شده',cancelled:'لغوشده'};
+  const statusOrder=['new','reviewing','in_progress','completed','cancelled'];
+  const statusCounts=statusOrder.map(key=>orders.filter(o=>o.status===key).length);
+  const monthlyKeys=[];
+  const monthlyLabels=[];
+  const now=new Date();
+  for(let offset=5;offset>=0;offset--){
+    const d=new Date(now.getFullYear(),now.getMonth()-offset,1);
+    monthlyKeys.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
+    monthlyLabels.push(d.toLocaleDateString('fa-IR',{month:'short',year:'2-digit'}));
+  }
+  const monthlyCounts=monthlyKeys.map(key=>orders.filter(o=>String(o.created_at||'').slice(0,7)===key).length);
+  const totalAmount=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).amount_toman||0),0);
+  const totalPaid=orders.reduce((sum,o)=>sum+Number((financeById.get(o.id)||{}).paid_toman||0),0);
+  const totalRemaining=Math.max(0,totalAmount-totalPaid);
+  Object.values(analyticsCharts).forEach(chart=>chart?.destroy());
+  analyticsCharts.status=new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{labels:statusOrder.map(key=>statusLabels[key]),datasets:[{data:statusCounts,borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#ddd',font:{family:'Tahoma'}}}}}
+  });
+  analyticsCharts.monthly=new Chart(document.getElementById('monthlyChart'),{
+    type:'bar',
+    data:{labels:monthlyLabels,datasets:[{label:'تعداد سفارش',data:monthlyCounts,borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{color:'#bbb'},grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0,color:'#bbb'},grid:{color:'#ffffff16'}}},plugins:{legend:{display:false}}}
+  });
+  analyticsCharts.finance=new Chart(document.getElementById('financeChart'),{
+    type:'bar',
+    data:{labels:['مبلغ کل','دریافتی','مانده'],datasets:[{label:'تومان',data:[totalAmount,totalPaid,totalRemaining],borderWidth:1}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{beginAtZero:true,ticks:{color:'#bbb',callback:value=>Number(value).toLocaleString('fa-IR')},grid:{color:'#ffffff16'}},y:{ticks:{color:'#ddd'},grid:{display:false}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>Number(ctx.raw).toLocaleString('fa-IR')+' تومان'}}}}
+  });
+}
+
 function renderTeamPerformance(orders,managementById,completionTimeById=new Map()){
   const root=document.getElementById('teamPerformance');
   if(!root)return;
@@ -379,7 +430,7 @@ async function loadOrders(options={}){
   const currentIds=new Set((data||[]).map(o=>o.id));
   knownOrderIds=currentIds;
   ordersNode.replaceChildren();
-  if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
+  if(!data.length){lastOrders=[];lastManagementById=new Map();lastFinanceById=new Map();document.getElementById('exportOrders').disabled=true;renderStats([]);if(window.Chart)renderAnalytics([],new Map());await loadSupportInbox();status('هنوز سفارشی ثبت نشده است.');return}
   const {data:managementRows,error:managementError}=await client.from('order_management').select('order_id,assigned_team,quality_status,internal_notes');
   if(managementError){status('اطلاعات داخلی سفارش‌ها دریافت نشد.',true);return}
   const {data:financeRows,error:financeError}=await client.from('order_finance').select('order_id,amount_toman,paid_toman,payment_status');
@@ -394,6 +445,7 @@ async function loadOrders(options={}){
   const completionTimeById=new Map();
   (completionRows||[]).forEach(row=>{if(!completionTimeById.has(row.order_id))completionTimeById.set(row.order_id,row.changed_at);});
   renderStats(data,managementById,financeById);
+  renderAnalytics(data,financeById);
   renderTeamPerformance(data,managementById,completionTimeById);
   const filteredOrders=getFilteredOrders(data,managementById,financeById);
   const countNode=document.getElementById('orderFilterCount');
