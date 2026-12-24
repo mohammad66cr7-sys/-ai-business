@@ -588,9 +588,9 @@ async function loadOrders(options={}){
     const quoteStatus=document.createElement('select');
     [['not_offered','هنوز پیشنهادی ارسال نشده'],['offered','ارسال پیشنهاد به مشتری'],['accepted','تأییدشده توسط مشتری'],['declined','ردشده توسط مشتری']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;quoteStatus.append(o)});
     quoteStatus.value=order.quote_status||'not_offered';
-    const quoteHint=node('p',order.quote_status==='accepted'?'مشتری پیشنهاد را تأیید کرده است؛ مبلغ و محدوده قفل شده‌اند.':order.quote_status==='declined'?'مشتری پیشنهاد را رد کرده است؛ برای پیشنهاد تازه با او هماهنگ کنید.':order.quote_status==='offered'?'منتظر پاسخ مشتری هستیم.':'قیمت و محدوده را تکمیل و سپس پیشنهاد را ارسال کنید.');
+    const quoteHint=node('p',order.quote_status==='accepted'?'مشتری پیشنهاد را تأیید کرده است؛ مبلغ و محدوده قفل شده‌اند.':order.quote_status==='declined'?'مشتری پیشنهاد را رد کرده است؛ برای پیشنهاد تازه می‌توانید پس از هماهنگی، پیشنهاد جدید ثبت کنید.':order.quote_status==='offered'?'منتظر پاسخ مشتری هستیم.':'قیمت و محدوده را تکمیل و سپس پیشنهاد را ارسال کنید.');
     quoteHint.className='muted';
-    if(order.quote_status==='accepted'||order.quote_status==='declined')quoteStatus.disabled=true;
+    if(order.quote_status==='accepted')quoteStatus.disabled=true;
     const team=document.createElement('select');
     [['unassigned','بدون تخصیص'],['design','تیم طراحی'],['content','تیم محتوا'],['video','تیم ویدئو'],['web','تیم وب'],['marketing','تیم بازاریابی'],['automation','تیم اتوماسیون'],['review','کنترل کیفیت']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;team.append(o)});
     const suggestedTeam=suggestTeam(order.service_type,order.details);
@@ -692,7 +692,7 @@ async function loadOrders(options={}){
       if(deliveryDueAt&&Number.isNaN(deliveryDueAt.getTime())){status('زمان تحویل معتبر نیست.',true);deliveryInput.focus();return;}
       const quoteValue=quoteAmount.value.trim()===''?null:parseMoneyInput(quoteAmount.value);
       const quoteDayValue=quoteDays.value.trim()===''?null:Number(quoteDays.value);
-      if(quoteStatus.value==='offered'&&(!Number.isSafeInteger(quoteValue)||quoteValue<0||!Number.isInteger(quoteDayValue)||quoteDayValue<1||!quoteScope.value.trim())){
+      if(quoteStatus.value==='offered'&&(!Number.isSafeInteger(quoteValue)||quoteValue<=0||!Number.isInteger(quoteDayValue)||quoteDayValue<1||!quoteScope.value.trim())){
         status('برای ارسال پیشنهاد، مبلغ، زمان حداقل یک روز و محدوده دقیق کار را کامل کنید.',true);quoteScope.focus();return;
       }
       if(quoteStatus.value==='offered'&&order.quote_status==='accepted'){
