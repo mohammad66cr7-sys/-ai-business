@@ -391,7 +391,7 @@ function startCustomerSupportRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'support_tickets'},refresh)
     .subscribe();
 }
-function stopCustomerOrderPolling(){if(customerOrderPollTimer)clearInterval(customerOrderPollTimer);customerOrderPollTimer=null;knownCustomerOrders=null;}
+function stopCustomerOrderPolling(){if(customerOrderPollTimer)clearInterval(customerOrderPollTimer);customerOrderPollTimer=null;}
 function startCustomerOrderPolling(){
   stopCustomerOrderPolling();
   customerOrderPollTimer=setInterval(()=>{if(currentUser&&!document.hidden){loadMyOrders({silent:true});loadCustomerSupport();}},30000);
