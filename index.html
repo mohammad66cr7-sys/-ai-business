@@ -301,6 +301,19 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <div id="signedInBox" hidden>
     <p>واردشده با: <strong id="signedInEmail"></strong></p>
     <button class="btn" type="button" id="signOutBtn">خروج از حساب</button>
+    
+    <section class="panel" style="margin:18px 0;padding:16px;background:#0d0d0d;border:1px solid #d8b45b55;border-radius:10px">
+      <h3>پروفایل اختصاصی من</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+        <label>نام و نام خانوادگی<input id="profileName" maxlength="100" autocomplete="name"></label>
+        <label>شماره تماس<input id="profilePhone" maxlength="40" autocomplete="tel"></label>
+        <label>نام کسب‌وکار<input id="profileCompany" maxlength="120"></label>
+        <label>شهر<input id="profileCity" maxlength="80"></label>
+        <label>روش ارتباط ترجیحی<select id="profileContact"><option value="email">ایمیل</option><option value="phone">تلفن</option><option value="messenger">پیام‌رسان</option></select></label>
+      </div>
+      <button class="btn" type="button" id="saveCustomerProfile">ذخیره پروفایل</button>
+      <small id="profileMessage" class="account-hint" aria-live="polite"></small>
+    </section>
     <h3 style="margin-top:22px">سفارش‌های من</h3>
     <div id="myOrders" class="my-orders"><p class="account-hint">در حال دریافت سفارش‌ها...</p></div>
     <section class="panel" style="margin-top:24px"><h3>پشتیبانی و گفت‌وگو با مدیریت <small id="customerSupportUnread" aria-live="polite" style="color:#e2bd68;font-size:12px"></small></h3><label for="supportOrder">سفارش مرتبط (اختیاری)</label><select id="supportOrder"><option value="">بدون سفارش مرتبط</option></select><label for="supportSubject">موضوع درخواست</label><input id="supportSubject" maxlength="160" placeholder="مثلاً پیگیری سفارش"><label for="supportFirstMessage">پیام شما</label><textarea id="supportFirstMessage" maxlength="4000" placeholder="پیام خود را بنویسید..."></textarea><button class="btn" type="button" id="createSupportTicket">ثبت درخواست پشتیبانی</button><div id="customerSupportThreads" style="margin-top:18px"></div></section>
@@ -322,6 +335,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 <option>هوش مصنوعی و اتوماسیون</option>
 <option>سایر خدمات</option>
 </select>
+<label for="discountCode">کد تخفیف (اختیاری)</label>
+<input id="discountCode" maxlength="40" placeholder="کد تخفیف، در صورت داشتن">
+<small class="account-hint">کد تخفیف پس از بررسی و تأیید مدیریت روی مبلغ سفارش اعمال می‌شود.</small>
 <label for="details">توضیحات پروژه</label>
 <textarea id="details" required minlength="5" maxlength="5000" placeholder="درباره نیاز و انتظارات خود توضیح دهید..."></textarea>
 <div class="form-actions"><button class="btn" type="submit">ثبت امن درخواست</button></div>
@@ -382,6 +398,37 @@ function startCustomerOrderPolling(){
   customerOrderPollTimer=setInterval(()=>{if(currentUser&&!document.hidden){loadMyOrders({silent:true});loadCustomerSupport();}},30000);
 }
 
+
+async function loadCustomerProfile(){
+  if(!currentUser)return;
+  const {data,error}=await supabaseClient.from('customer_profiles').select('full_name,phone,company_name,city,contact_preference').eq('user_id',currentUser.id).maybeSingle();
+  if(error){document.getElementById('profileMessage').textContent='پروفایل فعلاً بارگذاری نشد.';return;}
+  const p=data||{};
+  document.getElementById('profileName').value=p.full_name||'';
+  document.getElementById('profilePhone').value=p.phone||'';
+  document.getElementById('profileCompany').value=p.company_name||'';
+  document.getElementById('profileCity').value=p.city||'';
+  document.getElementById('profileContact').value=p.contact_preference||'email';
+  if(p.full_name)document.getElementById('name').value=p.full_name;
+  if(p.phone)document.getElementById('contactInfo').value=p.phone;
+}
+document.getElementById('saveCustomerProfile').addEventListener('click',async()=>{
+  if(!currentUser)return;
+  const button=document.getElementById('saveCustomerProfile'),hint=document.getElementById('profileMessage');
+  button.disabled=true;hint.textContent='در حال ذخیره...';
+  const payload={user_id:currentUser.id,full_name:document.getElementById('profileName').value.trim(),phone:document.getElementById('profilePhone').value.trim(),company_name:document.getElementById('profileCompany').value.trim(),city:document.getElementById('profileCity').value.trim(),contact_preference:document.getElementById('profileContact').value,updated_at:new Date().toISOString()};
+  const {error}=await supabaseClient.from('customer_profiles').upsert(payload,{onConflict:'user_id'});
+  button.disabled=false;hint.textContent=error?'ذخیره پروفایل انجام نشد: '+error.message:'پروفایل با موفقیت ذخیره شد.';
+  if(!error){document.getElementById('name').value=payload.full_name;document.getElementById('contactInfo').value=payload.phone;}
+});
+async function loadCustomerServices(){
+  const select=document.getElementById('service');
+  const {data,error}=await supabaseClient.from('service_catalog').select('name').eq('active',true).order('name');
+  if(error||!data?.length)return;
+  const current=select.value;select.replaceChildren();
+  data.forEach(item=>select.add(new Option(item.name,item.name)));
+  if([...select.options].some(o=>o.value===current))select.value=current;
+}
 function showAuthMessage(text, isError=false) {
   authMessage.textContent = text;
   authMessage.style.color = isError ? '#ff9b9b' : 'var(--gold)';
@@ -392,6 +439,7 @@ function buildOrderPayload() {
     customer_name: document.getElementById('name').value.trim(),
     contact: document.getElementById('contactInfo').value.trim(),
     service_type: document.getElementById('service').value,
+    discount_code: document.getElementById('discountCode').value.trim().toUpperCase() || null,
     details: document.getElementById('details').value.trim()
   };
 }
@@ -430,6 +478,11 @@ async function loadMyOrders(options={}) {
     const {data:historyRows,error:historyError}=await supabaseClient.from('order_status_history').select('order_id,old_status,new_status,changed_at').in('order_id',data.map(order=>order.id)).order('changed_at',{ascending:false});
     if(!historyError)(historyRows||[]).forEach(item=>{if(!historyByOrder.has(item.order_id))historyByOrder.set(item.order_id,[]);historyByOrder.get(item.order_id).push(item);});
   }
+  const ratingByOrder=new Map();
+  if(data?.length){
+    const {data:ratingRows}=await supabaseClient.from('order_ratings').select('order_id,rating,comment').eq('user_id',currentUser.id).in('order_id',data.map(o=>o.id));
+    (ratingRows||[]).forEach(r=>ratingByOrder.set(r.order_id,r));
+  }
   myOrders.replaceChildren();
   if(alerts.length){
     const notice=safeText('div','🔔 '+alerts.join(' | '),'account-hint');
@@ -463,6 +516,27 @@ async function loadMyOrders(options={}) {
         entry.style.cssText='display:block;color:#bbb;margin:3px 0';
         card.append(entry);
       });
+    }
+    if(order.status==='completed'){
+      const existingRating=ratingByOrder.get(order.id);
+      if(existingRating){
+        card.append(safeText('p','امتیاز ثبت‌شده شما: '+existingRating.rating+' از ۵'));
+        if(existingRating.comment)card.append(safeText('p','نظر شما: '+existingRating.comment));
+      }else{
+        const rateLabel=safeText('label','امتیاز شما به تجربه همکاری');
+        const rateSelect=document.createElement('select');
+        [5,4,3,2,1].forEach(v=>rateSelect.add(new Option(v+' از ۵',String(v))));
+        const rateComment=document.createElement('textarea');rateComment.maxLength=1200;rateComment.placeholder='نظر یا پیشنهاد شما (اختیاری)';
+        const rateButton=document.createElement('button');rateButton.type='button';rateButton.className='btn';rateButton.textContent='ثبت امتیاز';
+        rateButton.addEventListener('click',async()=>{
+          rateButton.disabled=true;
+          const {error}=await supabaseClient.from('order_ratings').insert({order_id:order.id,user_id:currentUser.id,rating:Number(rateSelect.value),comment:rateComment.value.trim()});
+          rateButton.disabled=false;
+          if(error){showAuthMessage('ثبت امتیاز انجام نشد: '+error.message,true);return;}
+          showAuthMessage('از ثبت نظر شما سپاسگزاریم.');await loadMyOrders({silent:true});
+        });
+        card.append(rateLabel,rateSelect,rateComment,rateButton);
+      }
     }
     myOrders.append(card);
   });
@@ -530,6 +604,8 @@ async function updateSession(session) {
   orderForm.hidden = !currentUser;
   if (currentUser) {
     document.getElementById('signedInEmail').textContent = currentUser.email || 'حساب مشتری';
+    await loadCustomerProfile();
+    await loadCustomerServices();
     await loadMyOrders();
     await loadCustomerSupport();
     startCustomerOrderPolling();
